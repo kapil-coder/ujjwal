@@ -1,2 +1,3 @@
-# ujjwal
-Ujjwal mobile desk for Toshi operations
+# उज्ज्वल
+
+Toshi operations desk. Open index.html on https (Netlify).
