@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auto-Reconcile Mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: control room for money; calm, exact, nothing decorative
+   IDEA: a reconciliation console: bank line on the left, email proof on the right, verdict in the middle
+   PICTURE: the live Google Sheet "Reconcile" tab mocked large, with real Sept-28 rows
+   COLOUR and TYPE: steel panel, black, white, alarm red for unmatched; Inter Tight + Inter
+   LAYOUT: readout strip, then the sheet with tabs, then rule book and open questions */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--pn:light-dark(#fff,#1f2327);--ink:light-dark(#0b0d0f,#eef1f3);--mut:light-dark(#56606a,#9aa4ad);--ln:light-dark(#c3cad1,#2e343a);--red:#e8251a;--ok:light-dark(#0b0d0f,#eef1f3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:26px;margin-bottom:14px}
+.sub{color:var(--mut);margin:10px 0 0;max-width:70ch}
+.ver{display:inline-block;font-size:13px;border:1px solid var(--ink);padding:2px 8px;border-radius:4px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:2px;margin-top:24px;background:var(--ln);border:2px solid var(--ink)}
+.k{background:var(--pn);padding:14px 16px}.k b{display:block;font:700 clamp(26px,3.6vw,40px)/1 "Inter Tight",sans-serif}.k span{font-size:13px;color:var(--mut)}
+.k.red b{color:var(--red)}
+.sheet{background:var(--pn);border:2px solid var(--ink);margin-top:20px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--ln)}
+.bar .fx{flex:1 1 220px;font-size:13px;color:var(--mut);border:1px solid var(--ln);padding:6px 10px;border-radius:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:2px solid var(--ink);background:var(--ink);color:var(--pn);cursor:pointer}
+button.g{background:transparent;color:var(--ink)}button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--ln);padding:9px 10px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600;background:light-dark(#f2f4f6,#191c20);white-space:nowrap}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st{font-weight:700;white-space:nowrap}.st.m::before{content:"● "}.st.p{color:var(--mut)}.st.p::before{content:"◐ "}.st.u{color:var(--red)}.st.u::before{content:"○ "}
+.tabs{display:flex;gap:0;border-top:1px solid var(--ln);overflow-x:auto}
+.tabs button{border:0;border-right:1px solid var(--ln);border-radius:0;background:transparent;color:var(--mut);flex:none}
+.tabs button[aria-selected=true]{color:var(--ink);box-shadow:inset 0 3px 0 var(--red);background:light-dark(#f2f4f6,#191c20)}
+.note{font-size:13px;color:var(--mut);padding:8px 12px}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+.card{background:var(--pn);border:2px solid var(--ink);padding:18px 20px}
+ol,ul{margin:0;padding-left:1.3em}li{margin:6px 0}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;font-size:14px}
+.flow span{background:var(--pn);border:1px solid var(--ink);padding:6px 10px;border-radius:4px}.flow i{font-style:normal;color:var(--mut)}
+@media(max-width:800px){.kpis{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<section class="band">
+<span class="ver">Mock v0.1 · Rev A · UI only, no code yet</span>
+<h1>Bank lines matched to email receipts, automatically</h1>
+<p class="sub">Google Sheet + Apps Script. Paste or import the bank statement; the script reads Gmail receipts, matches each debit by payment ID, then amount and date, and flags what has no proof.</p>
+<div class="flow"><span>Bank statement (CSV / paste)</span><i>→</i><span>Gmail scan (Razorpay, Exotel, BillDesk, Kotak…)</span><i>→</i><span>Match engine</span><i>→</i><span>Reconcile tab + daily email to Manoj</span></div>
+
+<div class="kpis">
+<div class="k"><b>₹80,497.61</b><span>Debits on 28 Sep 2026 (sample, 2 lines)</span></div>
+<div class="k"><b>1</b><span>Matched</span></div>
+<div class="k"><b>0</b><span>Partial</span></div>
+<div class="k red"><b>1</b><span>No proof, ₹56,898.79</span></div>
+</div>
+
+<div class="sheet">
+<div class="bar"><div class="fx">fx  =RECON_STATUS(B2, E2)  · last run 05/12/2026 09:00 IST</div><button id="run">▶ Run reconcile</button><button class="g" id="mail">Email unmatched to Manoj</button></div>
+<div class="scroll" id="view"></div>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="note" id="msg">Sample rows are taken from your real 28 Sep 2026 statement and Gmail.</div>
+</div>
+</section>
+
+<section class="band two">
+<div class="card"><h2>Golden rule book (draft)</h2><ol>
+<li><b>Match order:</b> 1) payment/UTR ID found in both, 2) exact amount ± date window of 3 days, 3) amount ± ₹1 with vendor name. Anything else is unmatched.</li>
+<li><b>Dates:</b> every date is stored as text dd/MM/yyyy and parsed in Asia/Kolkata only; the sheet timezone is set to IST at install. No raw JS Date written to cells.</li>
+<li><b>Amounts:</b> stripped of ₹, commas and "INR"; rounded to 2 decimals before comparing.</li>
+<li><b>GST rule:</b> if the email shows base amount, also test base × 1.18 (e.g. Exotel ₹19,999 → ₹23,598.82).</li>
+<li><b>One proof, one line:</b> an email can match only one bank line; duplicates are flagged.</li>
+<li><b>Never edits Gmail:</b> read-only scan; labels "Reconciled" only after you approve.</li>
+<li><b>Audit trail:</b> every run logs date, rows scanned, matches, version.</li>
+<li><b>Versioning:</b> script header carries version + revision; changelog tab in the sheet.</li>
+</ol></div>
+<div class="card"><h2>Questions before GO</h2><ol>
+<li>Which bank(s)? HDFC only, or Kotak/ICICI too? Statement format: CSV, XLS or PDF?</li>
+<li>New Google Sheet, or an existing one?</li>
+<li>Scan which mailbox: only kapil@ or also accounts@ / manoj@?</li>
+<li>Run daily at 9 AM IST automatically, or button only?</li>
+<li>Credits (customer receipts) too, or debits only for now?</li>
+<li>Kotak EMIs: add a fixed "standing instructions" list (EMI amount + loan no.) so they auto-match without email?</li>
+</ol></div>
+</section>
+
+<script>
+{
+const recon=[
+ ["28/09/2026","ThOmYeJQYmvgly/RAZPEXOTEL","23,598.82","Razorpay: Exotel Techcom","28/09/2026","23,598.82","pay_ThOmYeJQYmvgly","m","ID match"],
+ ["28/09/2026","DHDFQJF1XDM4JT/BilldkKOTAKMAHINDRAP","56,898.79","","","","","u","No email; likely Kotak Prime car EMI"],
+ ["26/09/2026","DHD5FT71X88KFW/BilldeskAMEX","250.00","BillDesk: Amex bill","26/09/2026","250.00","DHD5FT71X88KFW","m","ID match (example)"],
+ ["24/09/2026","UPI/ACME SUPPLIES","12,400.00","Invoice mail: Acme","21/09/2026","12,400.00","","p","Amount match, 3 days apart (example)"]
+];
+const bank=recon.map(r=>[r[0],r[1],r[2]]);
+const mails=[["28/09/2026","no-reply@razorpay.com","Payment successful for Exotel Techcom","23,598.82","pay_ThOmYeJQYmvgly"],["28/09/2026","noreply@exotel.in","Payment successful of toshiautomation1","19,999.00 (+GST)","EXOTEL01790585796712.pdf"],["26/09/2026","cardnet@billdesk.in","American Express Card Bill Payment","250.00","DHD5FT71X88KFW"]];
+const sl={m:"Matched",p:"Partial",u:"Unmatched"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tbl=(h,rows,num)=>`<table class="stack"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${num.includes(i)?'n':''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const views={
+ "Reconcile":()=>tbl(["Bank date","Bank description","Debit ₹","Email proof","Email date","Email ₹","Match key","Status","Note"],recon.map(r=>[esc(r[0]),esc(r[1]),esc(r[2]),esc(r[3])||"—",esc(r[4])||"—",esc(r[5])||"—",esc(r[6])||"—",`<span class="st ${r[7]}">${sl[r[7]]}</span>`,esc(r[8])]),[2,5]),
+ "Bank_Import":()=>tbl(["Date","Description","Debit ₹"],bank.map(r=>r.map(esc)),[2]),
+ "Email_Receipts":()=>tbl(["Date","From","Subject","Amount ₹","Ref / attachment"],mails.map(r=>r.map(esc)),[3]),
+ "Standing_EMIs":()=>tbl(["Loan no.","Lender","EMI ₹","Due day","Status"],[["CF24386153","Kotak Mahindra Prime","to fill","—","Awaiting schedule"],["CF24496912","Kotak Mahindra Prime","to fill","—","Awaiting schedule"]].map(r=>r.map(esc)),[2]),
+ "Run_Log":()=>tbl(["Run (IST)","Rows","Matched","Partial","Unmatched","Script"],[["05/12/2026 09:00","4","2","1","1","v1.0 r1"]],[1,2,3,4])
+};
+const tabs=document.getElementById('tabs'),view=document.getElementById('view'),msg=document.getElementById('msg');
+let cur="Reconcile";
+const show=n=>{cur=n;view.innerHTML=views[n]();tabs.innerHTML=Object.keys(views).map(k=>`<button role="tab" aria-selected="${k===n}" data-t="${k}">${k}</button>`).join('')};
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
+document.getElementById('run').addEventListener('click',()=>{msg.textContent="Mock: in the real sheet this scans Gmail and refreshes every tab.";show("Reconcile")});
+document.getElementById('mail').addEventListener('click',()=>{msg.textContent="Mock: would email Manoj 1 unmatched line (₹56,898.79, Kotak Prime) with a request for proof."});
+show(cur);
+}
+</script>
+</body></html>
