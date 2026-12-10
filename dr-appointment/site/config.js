@@ -2,7 +2,7 @@
 window.CFG = {
   url: "https://bmcqhgzgcdigogkxzqux.supabase.co",
   key: "sb_publishable_YnFX8iaoO9DSZZhZGxvA9A_hrL9jNKr",
-  version: "1.0.0",
+  version: "1.0.1",
 };
 window.T = {
   names: { C: "In-clinic visit", P: "Phone consultation" },

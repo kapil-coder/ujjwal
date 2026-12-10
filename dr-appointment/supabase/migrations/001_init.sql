@@ -20,7 +20,7 @@ create table public.settings (
 insert into public.settings default values;
 
 create table public.admins (email text primary key);
-insert into public.admins values ('drnirupama@gmail.com');
+insert into public.admins values ('drnirupama12@gmail.com');
 
 create table public.closures (
   day date not null,
