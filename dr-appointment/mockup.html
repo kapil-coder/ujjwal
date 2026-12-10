@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dr Nirupama Sharma – Clinic Appointment (Mockup v0.3)</title>
-<meta name="claude:search" content="Clickable mockup of an evening clinic appointment booking page. Patients pick a date and an open time slot, enter details, pay by scanning a UPI QR code, mark fees paid with the amount and get a token. A doctor admin tab verifies payments, opens or closes slots and shows the day summary.">
+<title>Dr Nirupama Sharma – Clinic Appointment (Mockup v0.4)</title>
+<meta name="claude:search" content="Clickable mockup of an evening clinic appointment booking page. Patients pick a date and an open time slot, enter details, pay by scanning a UPI QR code, mark fees paid with the amount and get a token. A doctor admin tab lists paid bookings, cancels them, opens or closes slots and shows the day summary.">
 <style>
   :root{--teal:#0f766e;--teal-l:#ccfbf1;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--red:#b91c1c;--red-l:#fee2e2;--gray-l:#f3f4f6;}
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#f8fafc}
@@ -54,9 +54,9 @@
 </style>
 </head>
 <body>
-<div class="mock">MOCKUP v0.3 – UI preview only. No real booking or payment happens.</div>
+<div class="mock">MOCKUP v0.4 – UI preview only. No real booking or payment happens.</div>
 <header>
-  <span class="ver">v0.3 mock</span>
+  <span class="ver">v0.4 mock</span>
   <h1>Dr. Nirupama Sharma</h1>
   <p>Senior Consultant · Evening Home Clinic · 6:30 PM – 8:00 PM · Prior booking only</p>
 </header>
@@ -118,7 +118,7 @@
 
   <div id="step2" class="hide card">
     <div class="token">
-      <div>✅ Appointment booked – payment under verification<br><span class="note">You get a final “Confirmed” message once the doctor’s clinic checks your payment (usually within 1 hour).</span></div>
+      <div>✅ Appointment confirmed</div>
       <div class="note" style="margin-top:8px">Your Token</div>
       <div class="num" id="tkNum">NS-1012-02</div>
       <table>
@@ -127,7 +127,7 @@
         <tr><td>Time</td><td><b id="tkTime"></b></td></tr>
         <tr><td>Paid</td><td><b>₹ <span id="tkAmt"></span> · UPI Ref <span id="tkUtr"></span></b></td></tr>
       </table>
-      <p class="note">Token also sent on WhatsApp/SMS + email. Please arrive 10 min early.<br>Clinic address shared after confirmation.</p>
+      <a class="btn" style="background:#25d366;text-decoration:none;max-width:300px;margin:10px auto" href="#">Send token on WhatsApp</a><p class="note">Opens WhatsApp with your token pre-filled to the clinic number, so you and the doctor both have it in chat.<br>Please arrive 10 min early. Sunday closed.</p>
       <button class="btn" style="max-width:240px;margin:10px auto 0" onclick="reset()">Book another</button>
     </div>
   </div>
@@ -186,9 +186,10 @@ function render(){
     return `<div class="slot ${s.st==='pending'?'booked':s.st!=='open'?s.st:''} ${sel===j?'sel':''}" onclick="${s.st==='open'?'pickSlot('+j+')':''}">${s.t}<small>${lab}</small></div>`}).join("");
   const b=document.getElementById("payBtn");b.disabled=sel===null;b.textContent=sel===null?"Select a slot to continue":`Pay ₹800 & confirm ${D[cur].slots[sel].t}`;
   document.getElementById("adays").innerHTML=D.map((_,i)=>dayHtml(i,i===acur,"aDay")).join("");
-  document.getElementById("aslots").innerHTML=D[acur].slots.map((s,j)=>`<div class="admin-slot"><div><b>${s.t}</b> <span class="pill p-${s.st}">${s.st.toUpperCase()}</span> <span class="note">${s.who}</span></div>${s.st==='pending'?`<button class="pill p-open" style="border:0;cursor:pointer" onclick="verify(${j})">✔ Verify ₹${s.amt}</button>`:s.st==='booked'?'<span class="note">Paid ✔</span>':`<button class="switch ${s.st==='open'?'on':''}" onclick="tog(${j})"></button>`}</div>`).join("");
+  document.getElementById("aslots").innerHTML=D[acur].slots.map((s,j)=>`<div class="admin-slot"><div><b>${s.t}</b> <span class="pill p-${s.st}">${s.st.toUpperCase()}</span> <span class="note">${s.who}</span></div>${s.st==='pending'?`<button class="pill p-open" style="border:0;cursor:pointer" onclick="verify(${j})">✔ Verify ₹${s.amt}</button>`:s.st==='booked'?`<span class="note">₹${s.amt||800} ✔ <a href="#" onclick="cancelB(${j});return false" style="color:var(--red)">Cancel</a></span>`:`<button class="switch ${s.st==='open'?'on':''}" onclick="tog(${j})"></button>`}</div>`).join("");
   const sl=D[0].slots;["booked","open","closed"].forEach((k,i)=>document.getElementById(["kB","kO","kC"][i]).textContent=sl.filter(s=>s.st===k||(k==="booked"&&s.st==="pending")).length);
 }
+function cancelB(j){const s=D[acur].slots[j];s.st="open";s.who="";render()}
 function verify(j){D[acur].slots[j].st="booked";render()}
 function tog(j){const s=D[acur].slots[j];s.st=s.st==="open"?"closed":"open";render()}
 function closeDay(){D[acur].slots.forEach(s=>{if(s.st==="open")s.st="closed"});render()}
@@ -202,7 +203,7 @@ function paid(){const u=document.getElementById("utr").value.trim();
   if(!/^\d+$/.test(a)||+a<=0){document.getElementById("utrErr").textContent="Please enter the amount you paid.";return}
   clearInterval(timer);document.getElementById("utrErr").textContent="";document.getElementById("tkUtr").textContent=u||"—";document.getElementById("tkAmt").textContent=a;
   const nm=document.getElementById("nm").value||"Patient";
-  const s=D[cur].slots[sel];s.st="pending";s.amt=a;s.who=nm+" · Paid ₹"+a+(u?" · UTR "+u:"");
+  const s=D[cur].slots[sel];s.st="booked";s.amt=a;s.who=nm+" · Paid ₹"+a+(u?" · UTR "+u:"");
   document.getElementById("tkName").textContent=nm;document.getElementById("tkDate").textContent=fmt(D[cur].d);document.getElementById("tkTime").textContent=s.t;
   document.getElementById("tkNum").textContent="NS-"+D[cur].key.slice(5).replace("-","")+"-0"+(sel+1);
   document.getElementById("stepQ").classList.add("hide");document.getElementById("step2").classList.remove("hide");render()}
