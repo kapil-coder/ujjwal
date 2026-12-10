@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dr Nirupama Sharma – Clinic Appointment (Mockup v0.2)</title>
-<meta name="claude:search" content="Clickable mockup of an evening clinic appointment booking page. Patients pick a date and an open time slot, enter details, pay by scanning a UPI QR code, enter the payment reference and get a token. A doctor admin tab verifies payments, opens or closes slots and shows the day summary.">
+<title>Dr Nirupama Sharma – Clinic Appointment (Mockup v0.3)</title>
+<meta name="claude:search" content="Clickable mockup of an evening clinic appointment booking page. Patients pick a date and an open time slot, enter details, pay by scanning a UPI QR code, mark fees paid with the amount and get a token. A doctor admin tab verifies payments, opens or closes slots and shows the day summary.">
 <style>
   :root{--teal:#0f766e;--teal-l:#ccfbf1;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--red:#b91c1c;--red-l:#fee2e2;--gray-l:#f3f4f6;}
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#f8fafc}
@@ -54,9 +54,9 @@
 </style>
 </head>
 <body>
-<div class="mock">MOCKUP v0.2 – UI preview only. No real booking or payment happens.</div>
+<div class="mock">MOCKUP v0.3 – UI preview only. No real booking or payment happens.</div>
 <header>
-  <span class="ver">v0.2 mock</span>
+  <span class="ver">v0.3 mock</span>
   <h1>Dr. Nirupama Sharma</h1>
   <p>Senior Consultant · Evening Home Clinic · 6:30 PM – 8:00 PM · Prior booking only</p>
 </header>
@@ -106,8 +106,11 @@
     <svg class="qr" viewBox="0 0 21 21" id="qrSvg"></svg>
     <a class="btn" style="text-decoration:none;max-width:300px;margin:6px auto" href="#">Open GPay / PhonePe / Paytm (on mobile)</a>
     <p class="note">Hold time left: <b id="hold">10:00</b></p>
-    <label style="text-align:left">After paying, enter 12-digit UPI Ref / UTR No. *</label>
-    <input id="utr" placeholder="e.g. 434512345678" maxlength="12" inputmode="numeric">
+    <label style="text-align:left;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="paidChk" style="width:22px;height:22px"> Fees paid *</label>
+    <label style="text-align:left">Amount paid (₹) *</label>
+    <input id="amt" value="800" inputmode="numeric">
+    <label style="text-align:left">UPI Ref / UTR No. (optional)</label>
+    <input id="utr" placeholder="optional" maxlength="12" inputmode="numeric">
     <p class="note" id="utrErr" style="color:var(--red)"></p>
     <button class="btn" onclick="paid()">I have paid – get my token</button>
     <button class="btn" style="background:#9ca3af" onclick="reset()">Cancel</button>
@@ -122,7 +125,7 @@
         <tr><td>Patient</td><td><b id="tkName"></b></td></tr>
         <tr><td>Date</td><td><b id="tkDate"></b></td></tr>
         <tr><td>Time</td><td><b id="tkTime"></b></td></tr>
-        <tr><td>Paid</td><td><b>₹ 800 · UPI Ref <span id="tkUtr"></span></b></td></tr>
+        <tr><td>Paid</td><td><b>₹ <span id="tkAmt"></span> · UPI Ref <span id="tkUtr"></span></b></td></tr>
       </table>
       <p class="note">Token also sent on WhatsApp/SMS + email. Please arrive 10 min early.<br>Clinic address shared after confirmation.</p>
       <button class="btn" style="max-width:240px;margin:10px auto 0" onclick="reset()">Book another</button>
@@ -153,7 +156,7 @@
   <div class="card">
     <h2>Settings</h2>
     <div class="row">
-      <div><label>Slot length</label><select><option>25 min (3 slots: 6:30, 6:55, 7:20)</option><option>25 min (4 slots, last 7:45)</option></select></div>
+      <div><label>Slot length</label><select><option>25 min (4 slots: 6:30, 6:55, 7:20, 7:45)</option></select></div>
       <div><label>Fee (₹)</label><input value="800"></div>
     </div>
     <div class="row">
@@ -165,7 +168,7 @@
 </main>
 
 <script>
-const TIMES=["6:30 PM","6:55 PM","7:20 PM"];
+const TIMES=["6:30 PM","6:55 PM","7:20 PM","7:45 PM"];
 const D=[]; const today=new Date();
 for(let i=0;i<7;i++){const d=new Date(today);d.setDate(today.getDate()+i);
   const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -183,7 +186,7 @@ function render(){
     return `<div class="slot ${s.st==='pending'?'booked':s.st!=='open'?s.st:''} ${sel===j?'sel':''}" onclick="${s.st==='open'?'pickSlot('+j+')':''}">${s.t}<small>${lab}</small></div>`}).join("");
   const b=document.getElementById("payBtn");b.disabled=sel===null;b.textContent=sel===null?"Select a slot to continue":`Pay ₹800 & confirm ${D[cur].slots[sel].t}`;
   document.getElementById("adays").innerHTML=D.map((_,i)=>dayHtml(i,i===acur,"aDay")).join("");
-  document.getElementById("aslots").innerHTML=D[acur].slots.map((s,j)=>`<div class="admin-slot"><div><b>${s.t}</b> <span class="pill p-${s.st}">${s.st.toUpperCase()}</span> <span class="note">${s.who}</span></div>${s.st==='pending'?`<button class="pill p-open" style="border:0;cursor:pointer" onclick="verify(${j})">✔ Verify ₹800</button>`:s.st==='booked'?'<span class="note">Paid ✔</span>':`<button class="switch ${s.st==='open'?'on':''}" onclick="tog(${j})"></button>`}</div>`).join("");
+  document.getElementById("aslots").innerHTML=D[acur].slots.map((s,j)=>`<div class="admin-slot"><div><b>${s.t}</b> <span class="pill p-${s.st}">${s.st.toUpperCase()}</span> <span class="note">${s.who}</span></div>${s.st==='pending'?`<button class="pill p-open" style="border:0;cursor:pointer" onclick="verify(${j})">✔ Verify ₹${s.amt}</button>`:s.st==='booked'?'<span class="note">Paid ✔</span>':`<button class="switch ${s.st==='open'?'on':''}" onclick="tog(${j})"></button>`}</div>`).join("");
   const sl=D[0].slots;["booked","open","closed"].forEach((k,i)=>document.getElementById(["kB","kO","kC"][i]).textContent=sl.filter(s=>s.st===k||(k==="booked"&&s.st==="pending")).length);
 }
 function verify(j){D[acur].slots[j].st="booked";render()}
@@ -194,10 +197,12 @@ function pay(){document.getElementById("step1").classList.add("hide");document.g
   let q='';for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);const on=f?((x%14<7&&y%14<7)&&(Math.max(Math.abs((x%14)-3),Math.abs((y%14)-3))!==2)):((x*7+y*13+x*y)%3===0);if(on)q+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
   document.getElementById("qrSvg").innerHTML=q;let t=600;clearInterval(timer);timer=setInterval(()=>{t--;document.getElementById("hold").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");if(t<=0){clearInterval(timer);reset()}},1000)}
 function paid(){const u=document.getElementById("utr").value.trim();
-  if(!/^\d{12}$/.test(u)){document.getElementById("utrErr").textContent="Please enter the 12-digit UPI reference number from your payment app.";return}
-  clearInterval(timer);document.getElementById("utrErr").textContent="";document.getElementById("tkUtr").textContent=u;
+  const a=document.getElementById("amt").value.trim();
+  if(!document.getElementById("paidChk").checked){document.getElementById("utrErr").textContent="Please tick “Fees paid” after paying.";return}
+  if(!/^\d+$/.test(a)||+a<=0){document.getElementById("utrErr").textContent="Please enter the amount you paid.";return}
+  clearInterval(timer);document.getElementById("utrErr").textContent="";document.getElementById("tkUtr").textContent=u||"—";document.getElementById("tkAmt").textContent=a;
   const nm=document.getElementById("nm").value||"Patient";
-  const s=D[cur].slots[sel];s.st="pending";s.who=nm+" · UTR "+u;
+  const s=D[cur].slots[sel];s.st="pending";s.amt=a;s.who=nm+" · Paid ₹"+a+(u?" · UTR "+u:"");
   document.getElementById("tkName").textContent=nm;document.getElementById("tkDate").textContent=fmt(D[cur].d);document.getElementById("tkTime").textContent=s.t;
   document.getElementById("tkNum").textContent="NS-"+D[cur].key.slice(5).replace("-","")+"-0"+(sel+1);
   document.getElementById("stepQ").classList.add("hide");document.getElementById("step2").classList.remove("hide");render()}
