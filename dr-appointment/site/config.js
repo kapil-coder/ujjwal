@@ -1,8 +1,8 @@
-// Dr Nirupama Sharma booking · config v1.0.0 (publishable key is safe to be public; data is protected by row-level security)
+// Dr Nirupama Sharma booking · config v1.1.0 (publishable key is safe to be public; data is protected by row-level security)
 window.CFG = {
   url: "https://bmcqhgzgcdigogkxzqux.supabase.co",
   key: "sb_publishable_YnFX8iaoO9DSZZhZGxvA9A_hrL9jNKr",
-  version: "1.0.1",
+  version: "1.1.0",
 };
 window.T = {
   names: { C: "In-clinic visit", P: "Phone consultation" },
