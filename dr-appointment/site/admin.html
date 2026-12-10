@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doctor admin – Dr. Nirupama Sharma</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="hd"><img class="av" src="dr-photo.jpg" alt="">
+  <div><h1>Doctor admin</h1><p>Bookings, slots and settings</p></div></div>
+</header>
+<main>
+  <div id="login" class="card hide">
+    <h2>Login</h2>
+    <p class="note">Enter your email. We send a login link to it.</p>
+    <label for="em">Email</label><input id="em" type="email" value="drnirupama@gmail.com" autocomplete="email">
+    <p class="err" id="le"></p>
+    <button class="btn" id="send">Send login link</button>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0">Selected day</h2>
+        <span class="note"><span id="who"></span> · <button class="lnk" id="out" style="color:var(--teal)">Log out</button></span>
+      </div>
+      <div class="kpis" style="margin-top:10px">
+        <div class="kpi"><b id="kC">0</b>Clinic booked</div>
+        <div class="kpi"><b id="kP">0</b>Phone booked</div>
+        <div class="kpi"><b id="kO">0</b>Open</div>
+        <div class="kpi"><b id="kR">₹0</b>Collected</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Bookings &amp; slots</h2>
+      <div class="days" id="adays"></div>
+      <div class="row" style="margin:12px 0">
+        <button class="btn red" id="closeDay" style="margin:0">Close full day</button>
+        <button class="btn gray" id="openDay" style="margin:0">Reopen full day</button>
+      </div>
+      <p class="err" id="ae"></p>
+      <div id="alist"></div>
+    </div>
+    <div class="card">
+      <h2>Settings</h2>
+      <div class="row">
+        <div><label for="fC">In-clinic fee (₹)</label><input id="fC" inputmode="numeric"></div>
+        <div><label for="fP">Phone consult fee (₹)</label><input id="fP" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div><label for="mC">In-clinic minutes</label><input id="mC" inputmode="numeric"></div>
+        <div><label for="mP">Phone minutes</label><input id="mP" inputmode="numeric"></div>
+      </div>
+      <label for="tC">In-clinic slot times (24-hour, comma separated)</label><input id="tC" placeholder="18:30, 18:55, 19:20, 19:45">
+      <label for="tP">Phone slot times (24-hour, comma separated)</label><input id="tP" placeholder="20:15, 20:35, 20:55">
+      <div class="row">
+        <div><label for="da">Booking opens (days ahead)</label><input id="da" inputmode="numeric"></div>
+        <div><label for="co">Booking closes (hours before slot)</label><input id="co" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div><label for="ui">UPI ID</label><input id="ui"></div>
+        <div><label for="un">Name shown for UPI</label><input id="un"></div>
+      </div>
+      <label for="dw">Doctor WhatsApp (with 91)</label><input id="dw" inputmode="numeric">
+      <p class="note">Changing times only affects new bookings. Existing bookings stay as booked.</p>
+      <p class="err" id="se"></p>
+      <button class="btn" id="save">Save settings</button>
+    </div>
+  </div>
+</main>
+<footer>Admin v<span id="ver"></span></footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const sb = supabase.createClient(CFG.url, CFG.key);
+$("ver").textContent = CFG.version;
+let S = null, AV = [], BK = [], CL = [], days = [], cur = 0, session = null;
+
+async function start() {
+  const { data } = await sb.auth.getSession(); session = data.session;
+  if (!session) { $("login").classList.remove("hide"); $("app").classList.add("hide"); return }
+  const { data: ok } = await sb.rpc("is_admin");
+  if (!ok) { $("login").classList.remove("hide"); $("le").textContent = session.user.email + " is not an admin."; await sb.auth.signOut(); return }
+  $("login").classList.add("hide"); $("app").classList.remove("hide"); $("who").textContent = session.user.email;
+  await load(); fillSettings();
+}
+sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN") start() });
+
+$("send").onclick = async () => {
+  const em = $("em").value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(em)) { $("le").textContent = "Please enter your email."; return }
+  $("send").disabled = true;
+  const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + "/admin.html" } });
+  $("send").disabled = false;
+  $("le").style.color = error ? "" : "var(--teal)";
+  $("le").textContent = error ? error.message : "Login link sent. Open it on this phone or computer.";
+};
+$("out").onclick = async () => { await sb.auth.signOut(); location.reload() };
+
+async function load() {
+  const [st, av] = await Promise.all([sb.from("settings").select("*").eq("id", 1).single(), sb.rpc("get_availability")]);
+  S = st.data; AV = av.data || [];
+  days = [...new Set(AV.map(a => a.day))];
+  const [bk, cl] = await Promise.all([
+    sb.from("bookings").select("*").in("status", ["booked", "held"]).gte("day", days[0]).order("day"),
+    sb.from("closures").select("*").gte("day", days[0])]);
+  BK = bk.data || []; CL = cl.data || [];
+  render();
+}
+
+function render() {
+  const d = days[cur];
+  $("adays").innerHTML = days.map((x, i) => { const dt = T.date(x), n = BK.filter(b => b.day === x && b.status === "booked").length;
+    return `<button class="day ${i === cur ? "on" : ""}" data-f="day" data-i="${i}"><small>${dt.toLocaleDateString("en-IN", { weekday: "short" })}</small><b>${dt.getDate()}</b><small>${n ? n + " booked" : dt.toLocaleDateString("en-IN", { month: "short" })}</small></button>` }).join("");
+  const sunday = S.closed_weekdays.includes(T.date(d).getDay());
+  $("alist").innerHTML = (sunday ? `<p class="note">Weekly off day. Change in settings if needed.</p>` : "") + ["C", "P"].map(k => {
+    const fee = k === "C" ? S.clinic_fee : S.phone_fee;
+    return `<h2 style="margin-top:14px">${T.names[k]} · ₹${fee}</h2>` + AV.filter(a => a.day === d && a.ctype === k).map(a => {
+      const b = BK.find(x => x.day === d && x.ctype === k && x.slot === a.slot && (x.status === "booked" || x.status === "held"));
+      const closedHere = CL.some(c => c.day === d && c.ctype === k && c.slot === a.slot), closedDay = CL.some(c => c.day === d && c.ctype === k && c.slot === "*");
+      const st = b ? (b.status === "booked" ? "booked" : "held") : a.status;
+      const info = b ? `<span class="who">${T.esc(b.patient_name)} · ${T.esc(b.mobile)} · ₹${b.amount ?? "-"}${b.utr ? " · UTR " + T.esc(b.utr) : ""} · ${T.esc(b.token)}${b.age ? " · " + b.age + " yrs" : ""}${b.visit_type ? " · " + T.esc(b.visit_type) : ""}${b.complaint ? "<br>" + T.esc(b.complaint) : ""}</span>` : "";
+      const ctl = b ? (b.status === "booked" ? `<button class="lnk" data-f="cancel" data-id="${b.id}">Cancel booking</button>` : `<span class="note">Paying now…</span>`)
+        : (sunday || closedDay) ? `<span class="note">Day closed</span>`
+        : a.status === "past" ? `<span class="note">Over</span>`
+        : `<button class="switch ${closedHere ? "" : "on"}" aria-label="Open or close ${T.time(a.slot)}" data-f="tog" data-k="${k}" data-s="${a.slot}" data-c="${closedHere ? 1 : 0}"></button>`;
+      return `<div class="aslot"><div><b>${T.time(a.slot)}</b> <span class="pill p-${st === "held" ? "booked" : st}">${st.toUpperCase()}</span>${info}</div>${ctl}</div>`;
+    }).join("");
+  }).join("");
+  const dayB = BK.filter(b => b.day === d && b.status === "booked"), dayA = AV.filter(a => a.day === d);
+  $("kC").textContent = dayB.filter(b => b.ctype === "C").length; $("kP").textContent = dayB.filter(b => b.ctype === "P").length;
+  $("kO").textContent = dayA.filter(a => a.status === "open").length; $("kR").textContent = "₹" + dayB.reduce((s, b) => s + (b.amount || 0), 0);
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-f]"); if (!b || !S) return;
+  const f = b.dataset.f, d = days[cur]; $("ae").textContent = "";
+  if (f === "day") { cur = +b.dataset.i; render(); return }
+  if (f === "tog") {
+    const r = b.dataset.c === "1"
+      ? await sb.from("closures").delete().match({ day: d, ctype: b.dataset.k, slot: b.dataset.s })
+      : await sb.from("closures").insert({ day: d, ctype: b.dataset.k, slot: b.dataset.s });
+    if (r.error) $("ae").textContent = r.error.message;
+    await load(); return;
+  }
+  if (f === "cancel") {
+    const bk = BK.find(x => x.id === b.dataset.id);
+    if (!confirm(`Cancel ${bk.patient_name}'s booking at ${T.time(bk.slot)}? The patient gets a WhatsApp message.`)) return;
+    const r = await sb.from("bookings").update({ status: "cancelled", cancelled_at: new Date().toISOString() }).eq("id", bk.id);
+    if (r.error) { $("ae").textContent = r.error.message; return }
+    sb.functions.invoke("notify", { body: { booking_id: bk.id, action: "cancel" } }).catch(() => {});
+    await load();
+  }
+});
+$("closeDay").onclick = async () => {
+  const d = days[cur], n = BK.filter(b => b.day === d && b.status === "booked").length;
+  if (!confirm(`Close ${T.date(d).toDateString()} for new bookings?` + (n ? `\n${n} existing booking(s) stay. Cancel them one by one if needed.` : ""))) return;
+  const r = await sb.from("closures").upsert([{ day: d, ctype: "C", slot: "*" }, { day: d, ctype: "P", slot: "*" }]);
+  if (r.error) $("ae").textContent = r.error.message; await load();
+};
+$("openDay").onclick = async () => {
+  const r = await sb.from("closures").delete().eq("day", days[cur]);
+  if (r.error) $("ae").textContent = r.error.message; await load();
+};
+
+function fillSettings() {
+  $("fC").value = S.clinic_fee; $("fP").value = S.phone_fee; $("mC").value = S.clinic_minutes; $("mP").value = S.phone_minutes;
+  $("tC").value = S.clinic_times.join(", "); $("tP").value = S.phone_times.join(", ");
+  $("da").value = S.days_ahead; $("co").value = S.cutoff_hours; $("ui").value = S.upi_id; $("un").value = S.upi_name; $("dw").value = S.doctor_whatsapp;
+}
+$("save").onclick = async () => {
+  const times = v => v.split(",").map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\d{1,2}):(\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? m[1].padStart(2, "0") + ":" + m[2] : null });
+  const tC = times($("tC").value), tP = times($("tP").value), n = id => parseInt($(id).value, 10);
+  if (!tC.length || tC.includes(null) || !tP.length || tP.includes(null)) { $("se").textContent = "Times must look like 18:30, 18:55"; return }
+  const vals = { clinic_fee: n("fC"), phone_fee: n("fP"), clinic_minutes: n("mC"), phone_minutes: n("mP"), days_ahead: n("da"), cutoff_hours: n("co") };
+  if (Object.values(vals).some(v => !Number.isFinite(v) || v < 0)) { $("se").textContent = "Please fill all numbers."; return }
+  if (!/^\S+@\S+$/.test($("ui").value.trim())) { $("se").textContent = "UPI ID looks wrong."; return }
+  const r = await sb.from("settings").update({ ...vals, clinic_times: tC.sort(), phone_times: tP.sort(), upi_id: $("ui").value.trim(), upi_name: $("un").value.trim(),
+    doctor_whatsapp: $("dw").value.replace(/\D/g, ""), updated_at: new Date().toISOString() }).eq("id", 1);
+  $("se").style.color = r.error ? "" : "var(--teal)"; $("se").textContent = r.error ? r.error.message : "Saved.";
+  await load(); fillSettings();
+};
+start();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+/* Dr Nirupama Sharma booking · styles v1.0.0 */
+:root{color-scheme:light dark;--teal:#0f766e;--teal-l:light-dark(#ccfbf1,#134e4a);--ink:light-dark(#1f2937,#e5e7eb);--mute:light-dark(#6b7280,#9ca3af);
+  --line:light-dark(#e5e7eb,#374151);--red:light-dark(#b91c1c,#fca5a5);--red-l:light-dark(#fee2e2,#450a0a);--gray-l:light-dark(#f3f4f6,#1f2937);--bg:light-dark(#f8fafc,#0b1220);--card:light-dark(#fff,#111827)}
+*{box-sizing:border-box;min-width:0} body{margin:0;font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip}
+header{background:var(--teal);color:#fff;padding:18px 20px}
+.hd{display:flex;gap:14px;align-items:center;max-width:760px;margin:0 auto}.av{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid #fff;flex:none}
+header h1{margin:0;font-size:24px} header p{margin:4px 0 0;opacity:.92;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:16px 20px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.type{border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:var(--card);color:var(--ink);text-align:left;font:inherit}
+.type.on{border-color:var(--teal);background:var(--teal-l)} .type b{display:block;font-size:16px} .type span{display:block;font-size:13px;color:var(--mute)} .type .pr{font-size:20px;font-weight:800;color:var(--teal);margin-top:4px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.day{flex:none;min-width:70px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;background:var(--card);color:var(--ink);font:inherit}
+.day.on{border-color:var(--teal);background:var(--teal-l)} .day b{display:block;font-size:18px} .day small{color:var(--mute);font-size:13px}
+.day:disabled{opacity:.45;cursor:not-allowed}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.slot{border:2px solid var(--teal);border-radius:10px;padding:12px;text-align:center;cursor:pointer;background:var(--card);color:var(--ink);font:600 16px system-ui;min-height:44px}
+.slot small{display:block;font-weight:400;font-size:13px;margin-top:3px}
+.slot.sel{background:var(--teal);color:#fff}
+.slot.booked,.slot.past{border-color:var(--line);background:var(--gray-l);color:var(--mute);cursor:not-allowed}
+.slot.closed{border-color:#fecaca;background:var(--red-l);color:var(--red);cursor:not-allowed}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+label{display:block;font-size:14px;margin:10px 0 4px;color:var(--mute)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:16px system-ui;background:var(--card);color:var(--ink)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{display:block;width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:var(--teal);color:#fff;font:700 16px system-ui;cursor:pointer;text-align:center;text-decoration:none;min-height:46px}
+.btn:disabled{background:#9ca3af;cursor:not-allowed} .btn.gray{background:#9ca3af} .btn.red{background:#b91c1c}
+.fee{display:flex;justify-content:space-between;background:var(--gray-l);padding:10px;border-radius:8px;margin-top:12px;white-space:nowrap}
+.qr{width:220px;height:220px;margin:10px auto;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line);color:#111;display:grid;place-items:center} .qr svg{width:100%;height:100%;display:block}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:600;font-size:16px}
+.chk input{width:22px;height:22px;flex:none}
+.token{text-align:center;border:2px dashed var(--teal);border-radius:14px;padding:20px}
+.token .num{font-size:clamp(28px,8vw,40px);font-weight:800;color:var(--teal);letter-spacing:1px}
+.token table{margin:12px auto;text-align:left;font-size:15px} .token td{padding:3px 10px}
+.hide{display:none!important}
+.aslot{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap}
+.pill{font-size:12px;padding:3px 9px;border-radius:10px;font-weight:600;white-space:nowrap}
+.p-open{background:var(--teal-l);color:var(--teal)} .p-booked{background:#e0e7ff;color:#3730a3} .p-closed{background:var(--red-l);color:var(--red)} .p-past{background:var(--gray-l);color:var(--mute)}
+.switch{position:relative;width:48px;height:28px;background:#d1d5db;border-radius:14px;cursor:pointer;border:0;flex:none}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--teal)} .switch.on::after{left:24px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpi{background:var(--gray-l);border-radius:10px;padding:10px;text-align:center;font-size:13px} .kpi b{display:block;font-size:22px}
+.note{font-size:13px;color:var(--mute)} .err{color:var(--red);font-size:14px;min-height:1em;margin:6px 0 0}
+.lnk{color:var(--red);background:none;border:0;cursor:pointer;font:600 13px system-ui;text-decoration:underline;min-height:32px}
+.who{font-size:13px;color:var(--mute);display:block}
+footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 20px 30px}
+@media(max-width:600px){.types,.row{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){.switch::after{transition:none}}

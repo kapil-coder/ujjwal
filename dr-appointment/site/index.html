@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book an appointment – Dr. Nirupama Sharma</title>
+<meta name="description" content="Book an evening clinic visit or a phone consultation with Dr. Nirupama Sharma. Prior booking only.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="hd"><img class="av" src="dr-photo.jpg" alt="Dr. Nirupama Sharma">
+  <div><h1>Dr. Nirupama Sharma</h1>
+  <p>Senior Consultant · Evening Clinic · Mon–Sat · Prior booking only</p></div></div>
+</header>
+
+<main>
+  <div id="loading" class="card">Loading available slots…</div>
+  <div id="loadErr" class="card err hide"></div>
+
+  <div id="s1" class="hide">
+    <div class="card"><h2>1. Consultation type</h2><div class="types" id="types"></div></div>
+    <div class="card"><h2>2. Choose date</h2><div class="days" id="days"></div></div>
+    <div class="card">
+      <h2>3. Choose slot</h2>
+      <div class="slots" id="slots"></div>
+      <div class="legend">
+        <span><i style="border:2px solid var(--teal)"></i>Available</span>
+        <span><i style="background:var(--gray-l)"></i>Booked / over</span>
+        <span><i style="background:var(--red-l)"></i>Closed</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>4. Patient details</h2>
+      <div class="row">
+        <div><label for="nm">Patient name *</label><input id="nm" placeholder="Full name" autocomplete="name" maxlength="80"></div>
+        <div><label for="mb">Mobile (WhatsApp) *</label><input id="mb" placeholder="10-digit mobile" inputmode="numeric" maxlength="10" autocomplete="tel-national"></div>
+      </div>
+      <div class="row">
+        <div><label for="ag">Age</label><input id="ag" placeholder="Years" inputmode="numeric" maxlength="3"></div>
+        <div><label for="vt">Visit</label><select id="vt"><option>New consultation</option><option>Follow-up</option><option>Report review</option></select></div>
+      </div>
+      <label for="cp">Brief complaint (optional)</label><textarea id="cp" rows="2" maxlength="500"></textarea>
+      <label class="chk" style="font-weight:400;font-size:14px;margin-top:12px"><input type="checkbox" id="optin" checked> Send my appointment updates on WhatsApp</label>
+      <div class="fee"><span id="feeLab">Consultation fee</span><b id="feeAmt"></b></div>
+      <p class="err" id="e1"></p>
+      <button class="btn" id="go" disabled>Select a slot to continue</button>
+    </div>
+  </div>
+
+  <div id="s2" class="card hide" style="text-align:center">
+    <h2>Scan &amp; pay <span id="qAmt"></span></h2>
+    <p class="note">Pay to <b id="upiName"></b> · UPI <b id="upiId"></b></p>
+    <div class="qr" id="qr"></div>
+    <a class="btn" id="upiBtn" style="max-width:320px;margin:6px auto" href="#">Pay with GPay / PhonePe / Paytm</a>
+    <p class="note">The amount is filled in for you. Slot held for <b id="hold">10:00</b></p>
+    <div style="text-align:left;max-width:380px;margin:0 auto">
+      <label class="chk"><input type="checkbox" id="pd"> Fees paid *</label>
+      <label for="amt">Amount paid (₹) *</label><input id="amt" inputmode="numeric" maxlength="6">
+      <label for="utr">UPI ref / UTR no. (optional)</label><input id="utr" placeholder="optional" inputmode="numeric" maxlength="20">
+      <p class="err" id="e2"></p>
+    </div>
+    <button class="btn" id="paid" style="max-width:380px;margin:10px auto 0">Confirm booking</button>
+    <button class="btn gray" id="cx" style="max-width:380px;margin:10px auto 0">Cancel</button>
+  </div>
+
+  <div id="s3" class="card hide">
+    <div class="token">
+      <div style="font-weight:700">Appointment confirmed</div>
+      <div class="note" style="margin-top:8px">Your token</div>
+      <div class="num" id="tk"></div>
+      <table>
+        <tr><td>Patient</td><td><b id="tN"></b></td></tr>
+        <tr><td>Type</td><td><b id="tT"></b></td></tr>
+        <tr><td>Date</td><td><b id="tD"></b></td></tr>
+        <tr><td>Time</td><td><b id="tS"></b></td></tr>
+        <tr><td>Paid</td><td><b id="tPd"></b></td></tr>
+      </table>
+      <p class="note" id="tMsg"></p>
+      <p class="note" id="tWa"></p>
+      <p class="note">Please take a screenshot of this token.</p>
+      <button class="btn gray" id="again" style="max-width:240px;margin:10px auto 0">Book another</button>
+    </div>
+  </div>
+</main>
+<footer>Your details are used only for this appointment. For changes or refunds, reply on the clinic WhatsApp. · v<span id="ver"></span></footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const sb = supabase.createClient(CFG.url, CFG.key);
+$("ver").textContent = CFG.version;
+let S = null, AV = [], days = [], ty = "C", cur = 0, sel = null, hold = null, timer = null;
+
+async function load() {
+  const [st, av] = await Promise.all([sb.from("settings").select("*").eq("id", 1).single(), sb.rpc("get_availability")]);
+  if (st.error || av.error) { $("loading").classList.add("hide"); $("loadErr").textContent = "Could not load slots. Please refresh the page."; $("loadErr").classList.remove("hide"); return; }
+  S = st.data; AV = av.data;
+  days = [...new Set(AV.map(a => a.day))];
+  if (cur >= days.length) cur = 0;
+  if (!hold) { const i = days.findIndex(d => AV.some(a => a.day === d && a.ctype === ty && a.status === "open")); if (sel === null && i >= 0 && cur === 0) cur = i; }
+  $("loading").classList.add("hide"); if (!hold) $("s1").classList.remove("hide");
+  render();
+}
+const slotsFor = (d, t) => AV.filter(a => a.day === d && a.ctype === t);
+const fee = t => t === "C" ? S.clinic_fee : S.phone_fee;
+const mins = t => t === "C" ? S.clinic_minutes : S.phone_minutes;
+
+function render() {
+  $("types").innerHTML = ["C", "P"].map(k => {
+    const tm = k === "C" ? S.clinic_times : S.phone_times;
+    return `<button class="type ${ty === k ? "on" : ""}" data-f="type" data-k="${k}"><b>${T.names[k]}</b><span>${mins(k)} minutes · from ${T.time(tm[0])}</span><span class="pr">₹${fee(k)}</span></button>`;
+  }).join("");
+  $("days").innerHTML = days.map((d, i) => {
+    const dt = T.date(d), all = slotsFor(d, ty), closed = all.length && all.every(a => a.status === "closed");
+    return `<button class="day ${i === cur ? "on" : ""}" ${closed ? "disabled" : ""} data-f="day" data-i="${i}"><small>${dt.toLocaleDateString("en-IN", { weekday: "short" })}</small><b>${dt.getDate()}</b><small>${closed ? "Closed" : dt.toLocaleDateString("en-IN", { month: "short" })}</small></button>`;
+  }).join("");
+  const sl = slotsFor(days[cur], ty);
+  const lab = { open: "Available", booked: "Booked", closed: "Closed", past: "Over" };
+  $("slots").innerHTML = sl.length ? sl.map((s, j) =>
+    `<button class="slot ${s.status !== "open" ? s.status : ""} ${sel === j ? "sel" : ""}" ${s.status !== "open" ? "disabled" : ""} data-f="slot" data-i="${j}">${T.time(s.slot)}<small>${lab[s.status]}</small></button>`).join("")
+    : `<p class="note">No slots on this day.</p>`;
+  $("feeLab").textContent = T.names[ty] + " fee"; $("feeAmt").textContent = "₹ " + fee(ty);
+  const g = $("go"); g.disabled = sel === null;
+  g.textContent = sel === null ? "Select a slot to continue" : `Continue to pay ₹${fee(ty)} · ${T.time(sl[sel].slot)}`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  const f = b.dataset.f, i = +b.dataset.i;
+  if (f === "type") { ty = b.dataset.k; sel = null } else if (f === "day") { cur = i; sel = null } else if (f === "slot") { sel = i }
+  render();
+});
+
+$("go").onclick = async () => {
+  const nm = $("nm").value.trim(), mb = $("mb").value.trim();
+  if (nm.length < 2) { $("e1").textContent = "Please enter the patient name."; return }
+  if (!/^[6-9]\d{9}$/.test(mb)) { $("e1").textContent = "Please enter a valid 10-digit mobile number."; return }
+  $("e1").textContent = ""; $("go").disabled = true; $("go").textContent = "Holding your slot…";
+  const s = slotsFor(days[cur], ty)[sel];
+  const ag = parseInt($("ag").value, 10);
+  const { data, error } = await sb.rpc("hold_slot", { p_day: s.day, p_ctype: ty, p_slot: s.slot, p_name: nm, p_mobile: mb,
+    p_age: Number.isFinite(ag) ? ag : null, p_visit: $("vt").value, p_complaint: $("cp").value.trim() || null, p_optin: $("optin").checked });
+  if (error) { $("e1").textContent = error.message; sel = null; await load(); return }
+  hold = { ...data, day: s.day, slot: s.slot, ctype: ty, name: nm };
+  const upi = `upi://pay?pa=${encodeURIComponent(data.upi_id)}&pn=${encodeURIComponent(data.upi_name)}&am=${data.amount}.00&cu=INR&tn=${encodeURIComponent(data.token)}`;
+  $("qAmt").textContent = "₹" + data.amount; $("amt").value = data.amount; $("pd").checked = false; $("utr").value = "";
+  $("upiName").textContent = data.upi_name; $("upiId").textContent = data.upi_id; $("upiBtn").href = upi;
+  try { const q = qrcode(0, "M"); q.addData(upi); q.make(); $("qr").innerHTML = q.createSvgTag({ scalable: true, margin: 0 }) } catch { $("qr").textContent = "Use the button below to pay." }
+  $("s1").classList.add("hide"); $("s2").classList.remove("hide"); scrollTo(0, 0);
+  let t = data.expires_in; clearInterval(timer);
+  timer = setInterval(() => { t = Math.max(0, t - 1); $("hold").textContent = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0") }, 1000);
+};
+
+$("paid").onclick = async () => {
+  const a = $("amt").value.trim(), u = $("utr").value.trim();
+  if (!$("pd").checked) { $("e2").textContent = "Please tick “Fees paid” after paying."; return }
+  if (!/^\d+$/.test(a) || +a <= 0) { $("e2").textContent = "Please enter the amount you paid."; return }
+  $("e2").textContent = ""; $("paid").disabled = true; $("paid").textContent = "Confirming…";
+  const { data, error } = await sb.rpc("confirm_booking", { p_hold: hold.hold_id, p_amount: +a, p_utr: u || null });
+  $("paid").disabled = false; $("paid").textContent = "Confirm booking";
+  if (error) { $("e2").textContent = error.message; return }
+  clearInterval(timer);
+  const dt = T.date(hold.day).toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+  $("tk").textContent = data.token; $("tN").textContent = hold.name; $("tT").textContent = T.names[hold.ctype]; $("tD").textContent = dt;
+  $("tS").textContent = `${T.time(hold.slot)} (${mins(hold.ctype)} min)`; $("tPd").textContent = "₹" + a; $("tMsg").textContent = T.msg[hold.ctype];
+  $("tWa").textContent = $("optin").checked ? "A WhatsApp confirmation is on its way to your mobile." : "";
+  $("s2").classList.add("hide"); $("s3").classList.remove("hide"); scrollTo(0, 0);
+  sb.functions.invoke("notify", { body: { booking_id: hold.hold_id } }).catch(() => {});
+};
+
+function reset() { clearInterval(timer); hold = null; sel = null; ["s2", "s3"].forEach(x => $(x).classList.add("hide")); $("paid").disabled = false; load() }
+$("cx").onclick = () => { if (hold) sb.rpc("release_hold", { p_hold: hold.hold_id }).then(() => {}); reset() }; $("again").onclick = reset;
+load();
+}
+</script>
+</body>
+</html>
