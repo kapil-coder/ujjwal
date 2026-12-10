@@ -1,4 +1,4 @@
-// remind · v1.2.0 · WhatsApp reminders through AiSensy, run every 5 minutes by pg_cron
+// remind · v1.2.1 · WhatsApp reminders through AiSensy, run every 5 minutes by pg_cron
 // patient: 2 h before (settings.patient_remind_min) · doctor: 15 min before (settings.doctor_remind_min)
 // Each reminder is sent once; it is marked sent only when AiSensy accepts it.
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
@@ -22,10 +22,11 @@ async function send(campaign: string, to: string, name: string, params: string[]
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: s } = await db.from("settings").select("*").eq("id", 1).single();
+  if (!s?.reminders_enabled) return json({ ok: true, sent: 0, note: "reminders switched off in settings" });
   const { data: due, error } = await db.rpc("due_reminders");
   if (error) return json({ error: error.message }, 500);
   if (!due?.length) return json({ ok: true, sent: 0 });
-  const { data: s } = await db.from("settings").select("*").eq("id", 1).single();
   const out: string[] = [];
 
   for (const d of due as { id: string; kind: string }[]) {
