@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dr Nirupama Sharma – Clinic Appointment (Mockup v0.1)</title>
+<meta name="claude:search" content="Clickable mockup of an evening clinic appointment booking page. Patients pick a date and an open time slot, enter details, simulate payment and get a confirmation token. A doctor admin tab opens or closes slots and shows the day summary.">
 <style>
   :root{--teal:#0f766e;--teal-l:#ccfbf1;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--red:#b91c1c;--red-l:#fee2e2;--gray-l:#f3f4f6;}
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#f8fafc}
@@ -152,7 +153,7 @@
 const TIMES=["6:30 PM","6:50 PM","7:10 PM","7:30 PM"];
 const D=[]; const today=new Date();
 for(let i=0;i<7;i++){const d=new Date(today);d.setDate(today.getDate()+i);
-  const key=d.toISOString().slice(0,10);
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   D.push({key,d,sun:d.getDay()===0,slots:TIMES.map((t,j)=>({t,st:(i===0&&j<2)?"booked":(i===2&&j===3)?"closed":"open",who:(i===0&&j<2)?["R. Mehta","A. Kapoor"][j]:""}))});}
 let cur=0,sel=null,acur=0;
 const fmt=d=>d.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short"});
@@ -173,7 +174,6 @@ function render(){
 function tog(j){const s=D[acur].slots[j];s.st=s.st==="open"?"closed":"open";render()}
 function closeDay(){D[acur].slots.forEach(s=>{if(s.st==="open")s.st="closed"});render()}
 function pay(){const nm=document.getElementById("nm").value||"Patient";
-  if(!confirm("Mock: opening Razorpay checkout for ₹1,000 …\nPress OK to simulate successful payment."))return;
   const s=D[cur].slots[sel];s.st="booked";s.who=nm;
   document.getElementById("tkName").textContent=nm;document.getElementById("tkDate").textContent=fmt(D[cur].d);document.getElementById("tkTime").textContent=s.t;
   document.getElementById("tkNum").textContent="NS-"+D[cur].key.slice(5).replace("-","")+"-0"+(sel+1);
