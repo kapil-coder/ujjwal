@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dr Nirupama Sharma – Clinic Appointment (Mockup v0.1)</title>
-<meta name="claude:search" content="Clickable mockup of an evening clinic appointment booking page. Patients pick a date and an open time slot, enter details, simulate payment and get a confirmation token. A doctor admin tab opens or closes slots and shows the day summary.">
+<title>Dr Nirupama Sharma – Clinic Appointment (Mockup v0.2)</title>
+<meta name="claude:search" content="Clickable mockup of an evening clinic appointment booking page. Patients pick a date and an open time slot, enter details, pay by scanning a UPI QR code, enter the payment reference and get a token. A doctor admin tab verifies payments, opens or closes slots and shows the day summary.">
 <style>
   :root{--teal:#0f766e;--teal-l:#ccfbf1;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--red:#b91c1c;--red-l:#fee2e2;--gray-l:#f3f4f6;}
   *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#f8fafc}
@@ -48,13 +48,15 @@
   .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .kpi{background:var(--gray-l);border-radius:10px;padding:10px;text-align:center} .kpi b{display:block;font-size:22px}
   .note{font-size:12px;color:var(--mute)}
+  .qr{width:210px;height:210px;margin:10px auto;display:block;border:8px solid #fff;box-shadow:0 0 0 1px var(--line);border-radius:8px}
+  .p-pending{background:#fef3c7;color:#92400e}
   .mock{background:#fef3c7;color:#92400e;font-size:12px;text-align:center;padding:6px}
 </style>
 </head>
 <body>
-<div class="mock">MOCKUP v0.1 – UI preview only. No real booking or payment happens.</div>
+<div class="mock">MOCKUP v0.2 – UI preview only. No real booking or payment happens.</div>
 <header>
-  <span class="ver">v0.1 mock</span>
+  <span class="ver">v0.2 mock</span>
   <h1>Dr. Nirupama Sharma</h1>
   <p>Senior Consultant · Evening Home Clinic · 6:30 PM – 8:00 PM · Prior booking only</p>
 </header>
@@ -92,22 +94,35 @@
         <div><label>Visit type</label><select><option>New consultation</option><option>Follow-up</option><option>Report review</option></select></div>
       </div>
       <label>Brief complaint (optional)</label><textarea rows="2"></textarea>
-      <div class="fee"><span>Consultation fee</span><b>₹ 1,000</b></div>
+      <div class="fee"><span>Consultation fee</span><b>₹ 800</b></div>
       <button class="btn" id="payBtn" disabled onclick="pay()">Select a slot to continue</button>
-      <p class="note">Pay via UPI / Card / Netbanking (Razorpay). Slot is held for 10 minutes during payment.</p>
+      <p class="note">Pay by UPI QR directly to the doctor's bank account (GPay / PhonePe / Paytm). Slot is held for 10 minutes.</p>
     </div>
+  </div>
+
+  <div id="stepQ" class="hide card" style="text-align:center">
+    <h2>Scan &amp; pay ₹ 800</h2>
+    <p class="note">Pay to <b>Dr Nirupama Sharma</b> · UPI ID: <b>nirupama@upi</b> (sample)</p>
+    <svg class="qr" viewBox="0 0 21 21" id="qrSvg"></svg>
+    <a class="btn" style="text-decoration:none;max-width:300px;margin:6px auto" href="#">Open GPay / PhonePe / Paytm (on mobile)</a>
+    <p class="note">Hold time left: <b id="hold">10:00</b></p>
+    <label style="text-align:left">After paying, enter 12-digit UPI Ref / UTR No. *</label>
+    <input id="utr" placeholder="e.g. 434512345678" maxlength="12" inputmode="numeric">
+    <p class="note" id="utrErr" style="color:var(--red)"></p>
+    <button class="btn" onclick="paid()">I have paid – get my token</button>
+    <button class="btn" style="background:#9ca3af" onclick="reset()">Cancel</button>
   </div>
 
   <div id="step2" class="hide card">
     <div class="token">
-      <div>✅ Payment successful – Appointment confirmed</div>
+      <div>✅ Appointment booked – payment under verification<br><span class="note">You get a final “Confirmed” message once the doctor’s clinic checks your payment (usually within 1 hour).</span></div>
       <div class="note" style="margin-top:8px">Your Token</div>
       <div class="num" id="tkNum">NS-1012-02</div>
       <table>
         <tr><td>Patient</td><td><b id="tkName"></b></td></tr>
         <tr><td>Date</td><td><b id="tkDate"></b></td></tr>
         <tr><td>Time</td><td><b id="tkTime"></b></td></tr>
-        <tr><td>Paid</td><td><b>₹ 1,000 · Txn pay_XXXX</b></td></tr>
+        <tr><td>Paid</td><td><b>₹ 800 · UPI Ref <span id="tkUtr"></span></b></td></tr>
       </table>
       <p class="note">Token also sent on WhatsApp/SMS + email. Please arrive 10 min early.<br>Clinic address shared after confirmation.</p>
       <button class="btn" style="max-width:240px;margin:10px auto 0" onclick="reset()">Book another</button>
@@ -138,8 +153,8 @@
   <div class="card">
     <h2>Settings</h2>
     <div class="row">
-      <div><label>Slot length</label><select><option>20 min (4 slots)</option><option>30 min (3 slots)</option></select></div>
-      <div><label>Fee (₹)</label><input value="1000"></div>
+      <div><label>Slot length</label><select><option>25 min (3 slots: 6:30, 6:55, 7:20)</option><option>25 min (4 slots, last 7:45)</option></select></div>
+      <div><label>Fee (₹)</label><input value="800"></div>
     </div>
     <div class="row">
       <div><label>Booking opens</label><select><option>7 days ahead</option><option>14 days ahead</option></select></div>
@@ -150,7 +165,7 @@
 </main>
 
 <script>
-const TIMES=["6:30 PM","6:50 PM","7:10 PM","7:30 PM"];
+const TIMES=["6:30 PM","6:55 PM","7:20 PM"];
 const D=[]; const today=new Date();
 for(let i=0;i<7;i++){const d=new Date(today);d.setDate(today.getDate()+i);
   const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -164,21 +179,29 @@ function pickSlot(j){sel=j;render()}
 function render(){
   document.getElementById("days").innerHTML=D.map((_,i)=>dayHtml(i,i===cur,"pickDay")).join("");
   document.getElementById("slots").innerHTML=D[cur].slots.map((s,j)=>{
-    const lab=s.st==="open"?"Available":s.st==="booked"?"Booked":"Closed";
-    return `<div class="slot ${s.st!=='open'?s.st:''} ${sel===j?'sel':''}" onclick="${s.st==='open'?'pickSlot('+j+')':''}">${s.t}<small>${lab}</small></div>`}).join("");
-  const b=document.getElementById("payBtn");b.disabled=sel===null;b.textContent=sel===null?"Select a slot to continue":`Pay ₹1,000 & confirm ${D[cur].slots[sel].t}`;
+    const lab=s.st==="open"?"Available":s.st==="closed"?"Closed":"Booked";
+    return `<div class="slot ${s.st==='pending'?'booked':s.st!=='open'?s.st:''} ${sel===j?'sel':''}" onclick="${s.st==='open'?'pickSlot('+j+')':''}">${s.t}<small>${lab}</small></div>`}).join("");
+  const b=document.getElementById("payBtn");b.disabled=sel===null;b.textContent=sel===null?"Select a slot to continue":`Pay ₹800 & confirm ${D[cur].slots[sel].t}`;
   document.getElementById("adays").innerHTML=D.map((_,i)=>dayHtml(i,i===acur,"aDay")).join("");
-  document.getElementById("aslots").innerHTML=D[acur].slots.map((s,j)=>`<div class="admin-slot"><div><b>${s.t}</b> <span class="pill p-${s.st}">${s.st.toUpperCase()}</span> <span class="note">${s.who}</span></div>${s.st==='booked'?'<span class="note">Locked</span>':`<button class="switch ${s.st==='open'?'on':''}" onclick="tog(${j})"></button>`}</div>`).join("");
-  const sl=D[0].slots;["booked","open","closed"].forEach((k,i)=>document.getElementById(["kB","kO","kC"][i]).textContent=sl.filter(s=>s.st===k).length);
+  document.getElementById("aslots").innerHTML=D[acur].slots.map((s,j)=>`<div class="admin-slot"><div><b>${s.t}</b> <span class="pill p-${s.st}">${s.st.toUpperCase()}</span> <span class="note">${s.who}</span></div>${s.st==='pending'?`<button class="pill p-open" style="border:0;cursor:pointer" onclick="verify(${j})">✔ Verify ₹800</button>`:s.st==='booked'?'<span class="note">Paid ✔</span>':`<button class="switch ${s.st==='open'?'on':''}" onclick="tog(${j})"></button>`}</div>`).join("");
+  const sl=D[0].slots;["booked","open","closed"].forEach((k,i)=>document.getElementById(["kB","kO","kC"][i]).textContent=sl.filter(s=>s.st===k||(k==="booked"&&s.st==="pending")).length);
 }
+function verify(j){D[acur].slots[j].st="booked";render()}
 function tog(j){const s=D[acur].slots[j];s.st=s.st==="open"?"closed":"open";render()}
 function closeDay(){D[acur].slots.forEach(s=>{if(s.st==="open")s.st="closed"});render()}
-function pay(){const nm=document.getElementById("nm").value||"Patient";
-  const s=D[cur].slots[sel];s.st="booked";s.who=nm;
+let timer;
+function pay(){document.getElementById("step1").classList.add("hide");document.getElementById("stepQ").classList.remove("hide");
+  let q='';for(let y=0;y<21;y++)for(let x=0;x<21;x++){const f=(x<7&&y<7)||(x>13&&y<7)||(x<7&&y>13);const on=f?((x%14<7&&y%14<7)&&(Math.max(Math.abs((x%14)-3),Math.abs((y%14)-3))!==2)):((x*7+y*13+x*y)%3===0);if(on)q+=`<rect x="${x}" y="${y}" width="1" height="1"/>`}
+  document.getElementById("qrSvg").innerHTML=q;let t=600;clearInterval(timer);timer=setInterval(()=>{t--;document.getElementById("hold").textContent=Math.floor(t/60)+":"+String(t%60).padStart(2,"0");if(t<=0){clearInterval(timer);reset()}},1000)}
+function paid(){const u=document.getElementById("utr").value.trim();
+  if(!/^\d{12}$/.test(u)){document.getElementById("utrErr").textContent="Please enter the 12-digit UPI reference number from your payment app.";return}
+  clearInterval(timer);document.getElementById("utrErr").textContent="";document.getElementById("tkUtr").textContent=u;
+  const nm=document.getElementById("nm").value||"Patient";
+  const s=D[cur].slots[sel];s.st="pending";s.who=nm+" · UTR "+u;
   document.getElementById("tkName").textContent=nm;document.getElementById("tkDate").textContent=fmt(D[cur].d);document.getElementById("tkTime").textContent=s.t;
   document.getElementById("tkNum").textContent="NS-"+D[cur].key.slice(5).replace("-","")+"-0"+(sel+1);
-  document.getElementById("step1").classList.add("hide");document.getElementById("step2").classList.remove("hide");render()}
-function reset(){sel=null;document.getElementById("step1").classList.remove("hide");document.getElementById("step2").classList.add("hide");render()}
+  document.getElementById("stepQ").classList.add("hide");document.getElementById("step2").classList.remove("hide");render()}
+function reset(){sel=null;clearInterval(timer);document.getElementById("stepQ").classList.add("hide");document.getElementById("step1").classList.remove("hide");document.getElementById("step2").classList.add("hide");render()}
 render();
 </script>
 </body>
