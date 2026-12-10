@@ -65,6 +65,12 @@
         <div><label for="un">Name shown for UPI</label><input id="un"></div>
       </div>
       <label for="dw">Doctor WhatsApp (with 91)</label><input id="dw" inputmode="numeric">
+      <label for="ad">Clinic address</label><input id="ad">
+      <label for="fa">Facilities (one per line, shown as moving line on booking page)</label><textarea id="fa" rows="5"></textarea>
+      <div class="row">
+        <div><label for="rp">Patient reminder (minutes before)</label><input id="rp" inputmode="numeric"></div>
+        <div><label for="rd">Doctor reminder (minutes before)</label><input id="rd" inputmode="numeric"></div>
+      </div>
       <p class="note">Changing times only affects new bookings. Existing bookings stay as booked.</p>
       <p class="err" id="se"></p>
       <button class="btn" id="save">Save settings</button>
@@ -173,16 +179,18 @@ function fillSettings() {
   $("fC").value = S.clinic_fee; $("fP").value = S.phone_fee; $("mC").value = S.clinic_minutes; $("mP").value = S.phone_minutes;
   $("tC").value = S.clinic_times.join(", "); $("tP").value = S.phone_times.join(", ");
   $("da").value = S.days_ahead; $("co").value = S.cutoff_hours; $("ui").value = S.upi_id; $("un").value = S.upi_name; $("dw").value = S.doctor_whatsapp;
+  $("ad").value = S.clinic_address || ""; $("fa").value = (S.facilities || "").split("|").map(x => x.trim()).filter(Boolean).join("\n"); $("rp").value = S.patient_remind_min; $("rd").value = S.doctor_remind_min;
 }
 $("save").onclick = async () => {
   const times = v => v.split(",").map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\d{1,2}):(\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? m[1].padStart(2, "0") + ":" + m[2] : null });
   const tC = times($("tC").value), tP = times($("tP").value), n = id => parseInt($(id).value, 10);
   if (!tC.length || tC.includes(null) || !tP.length || tP.includes(null)) { $("se").textContent = "Times must look like 18:30, 18:55"; return }
-  const vals = { clinic_fee: n("fC"), phone_fee: n("fP"), clinic_minutes: n("mC"), phone_minutes: n("mP"), days_ahead: n("da"), cutoff_hours: n("co") };
+  const vals = { clinic_fee: n("fC"), phone_fee: n("fP"), clinic_minutes: n("mC"), phone_minutes: n("mP"), days_ahead: n("da"), cutoff_hours: n("co"), patient_remind_min: n("rp"), doctor_remind_min: n("rd") };
   if (Object.values(vals).some(v => !Number.isFinite(v) || v < 0)) { $("se").textContent = "Please fill all numbers."; return }
   if (!/^\S+@\S+$/.test($("ui").value.trim())) { $("se").textContent = "UPI ID looks wrong."; return }
   const r = await sb.from("settings").update({ ...vals, clinic_times: tC.sort(), phone_times: tP.sort(), upi_id: $("ui").value.trim(), upi_name: $("un").value.trim(),
-    doctor_whatsapp: $("dw").value.replace(/\D/g, ""), updated_at: new Date().toISOString() }).eq("id", 1);
+    doctor_whatsapp: $("dw").value.replace(/\D/g, ""), clinic_address: $("ad").value.trim(),
+    facilities: $("fa").value.split("\n").map(x => x.trim().replace(/\|/g, "/")).filter(Boolean).join(" | "), updated_at: new Date().toISOString() }).eq("id", 1);
   $("se").style.color = r.error ? "" : "var(--teal)"; $("se").textContent = r.error ? r.error.message : "Saved.";
   await load(); fillSettings();
 };
