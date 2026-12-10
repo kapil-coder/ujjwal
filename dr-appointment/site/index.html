@@ -14,6 +14,7 @@
   <p>Senior Consultant · Evening Clinic · Mon–Sat · Prior booking only</p></div></div>
 </header>
 
+<div class="ticker" aria-label="Facilities"><span id="tick"></span></div>
 <main>
   <div id="loading" class="card">Loading available slots…</div>
   <div id="loadErr" class="card err hide"></div>
@@ -26,7 +27,8 @@
       <div class="slots" id="slots"></div>
       <div class="legend">
         <span><i style="border:2px solid var(--teal)"></i>Available</span>
-        <span><i style="background:var(--gray-l)"></i>Booked / over</span>
+        <span><i style="background:#475569"></i>Booked</span>
+        <span><i style="background:var(--gray-l)"></i>Time over</span>
         <span><i style="background:var(--red-l)"></i>Closed</span>
       </div>
     </div>
@@ -77,6 +79,7 @@
         <tr><td>Paid</td><td><b id="tPd"></b></td></tr>
       </table>
       <p class="note" id="tMsg"></p>
+      <div class="addr" id="tAddr"></div>
       <p class="note" id="tWa"></p>
       <p class="note">Please take a screenshot of this token.</p>
       <button class="btn gray" id="again" style="max-width:240px;margin:10px auto 0">Book another</button>
@@ -99,6 +102,7 @@ async function load() {
   const [st, av] = await Promise.all([sb.from("settings").select("*").eq("id", 1).single(), sb.rpc("get_availability")]);
   if (st.error || av.error) { $("loading").classList.add("hide"); $("loadErr").textContent = "Could not load slots. Please refresh the page."; $("loadErr").classList.remove("hide"); return; }
   S = st.data; AV = av.data;
+  $("tick").textContent = (S.facilities || "").split("|").map(x => x.trim()).filter(Boolean).join("   •   ");
   days = [...new Set(AV.map(a => a.day))];
   if (cur >= days.length) cur = 0;
   if (!hold) { const i = days.findIndex(d => AV.some(a => a.day === d && a.ctype === ty && a.status === "open")); if (sel === null && i >= 0 && cur === 0) cur = i; }
@@ -110,7 +114,7 @@ const fee = t => t === "C" ? S.clinic_fee : S.phone_fee;
 const mins = t => t === "C" ? S.clinic_minutes : S.phone_minutes;
 
 function render() {
-  $("types").innerHTML = ["C", "P"].map(k => {
+  $("types").innerHTML = ["P", "C"].map(k => {
     const tm = k === "C" ? S.clinic_times : S.phone_times;
     return `<button class="type ${ty === k ? "on" : ""}" data-f="type" data-k="${k}"><b>${T.names[k]}</b><span>${mins(k)} minutes · from ${T.time(tm[0])}</span><span class="pr">₹${fee(k)}</span></button>`;
   }).join("");
@@ -166,6 +170,7 @@ $("paid").onclick = async () => {
   const dt = T.date(hold.day).toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
   $("tk").textContent = data.token; $("tN").textContent = hold.name; $("tT").textContent = T.names[hold.ctype]; $("tD").textContent = dt;
   $("tS").textContent = `${T.time(hold.slot)} (${mins(hold.ctype)} min)`; $("tPd").textContent = "₹" + a; $("tMsg").textContent = T.msg[hold.ctype];
+  $("tAddr").textContent = hold.ctype === "C" && S.clinic_address ? "Clinic address: " + S.clinic_address : ""; $("tAddr").classList.toggle("hide", !(hold.ctype === "C" && S.clinic_address));
   $("tWa").textContent = $("optin").checked ? "A WhatsApp confirmation is on its way to your mobile." : "";
   $("s2").classList.add("hide"); $("s3").classList.remove("hide"); scrollTo(0, 0);
   sb.functions.invoke("notify", { body: { booking_id: hold.hold_id } }).catch(() => {});
