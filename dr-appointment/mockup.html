@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dr Nirupama Sharma – Appointment Mockup v0.5</title>
+<title>Dr Nirupama Sharma – Appointment Mockup v0.6</title>
 <meta name="claude:search" content="Clickable mockup of a doctor's appointment booking page with two options, in-clinic visit and phone consultation. Patients pick a date and slot, pay by UPI QR, mark fees paid and get a token to send on WhatsApp. A doctor admin tab lists bookings, cancels them and opens or closes slots.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
@@ -67,9 +67,9 @@
 </style>
 </head>
 <body>
-<div class="mock">MOCKUP v0.5 – UI preview. The QR is a real test QR (Kapil's), so don't actually pay.</div>
+<div class="mock">MOCKUP v0.6 – UI preview. The QR is Dr Nirupama's real UPI, so don't pay unless testing.</div>
 <header>
-  <span class="ver">v0.5 mock</span>
+  <span class="ver">v0.6 mock</span>
   <h1>Dr. Nirupama Sharma</h1>
   <p>Senior Consultant · Mon–Sat · Prior booking only</p>
 </header>
@@ -118,7 +118,7 @@
 
   <div id="s2" class="card hide" style="text-align:center">
     <h2>Scan &amp; pay <span id="qAmt"></span></h2>
-    <p class="note">Pay to <b>KAPIL SACHDEV</b> (test) · UPI <b>9810317138@ptyes</b></p>
+    <p class="note">Pay to <b>NIRUPAMA SHARMA</b> · UPI <b>9911225448@ptaxis</b></p>
     <div class="qr" id="qr"></div>
     <a class="btn" id="upiBtn" style="max-width:320px;margin:6px auto" href="#">Pay with GPay / PhonePe / Paytm</a>
     <p class="note">The amount is filled in for you. Slot held for <b id="hold">10:00</b></p>
@@ -235,7 +235,7 @@ $("go").onclick=()=>{
   if(!$("nm").value.trim()){$("e1").textContent="Please enter the patient name.";return}
   if(!/^\d{10}$/.test($("mb").value.trim())){$("e1").textContent="Please enter a 10-digit mobile number.";return}
   $("e1").textContent="";const T=TYPES[ty];
-  const upi=`upi://pay?pa=9810317138@ptyes&pn=KAPIL%20SACHDEV&am=${T.fee}.00&cu=INR&tn=${encodeURIComponent(tokenOf())}`;
+  const upi=`upi://pay?pa=9911225448@ptaxis&pn=NIRUPAMA%20SHARMA&am=${T.fee}.00&cu=INR&tn=${encodeURIComponent(tokenOf())}`;
   $("qAmt").textContent="₹"+T.fee;$("amt").value=T.fee;$("pd").checked=false;$("utr").value="";$("upiBtn").href=upi;
   try{const q=qrcode(0,"M");q.addData(upi);q.make();$("qr").innerHTML=q.createSvgTag({scalable:true,margin:0})}catch(err){$("qr").textContent="QR loads on the live site"}
   $("s1").classList.add("hide");$("s2").classList.remove("hide");scrollTo(0,0);
