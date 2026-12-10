@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doctor admin – Patient history (Mockup v1.3)</title><style>/* Dr Nirupama Sharma booking · styles v1.2.0 */
+:root{color-scheme:light dark;--teal:#0f766e;--teal-l:light-dark(#ccfbf1,#134e4a);--ink:light-dark(#1f2937,#e5e7eb);--mute:light-dark(#6b7280,#9ca3af);
+  --line:light-dark(#e5e7eb,#374151);--red:light-dark(#b91c1c,#fca5a5);--red-l:light-dark(#fee2e2,#450a0a);--gray-l:light-dark(#f3f4f6,#1f2937);--bg:light-dark(#f8fafc,#0b1220);--card:light-dark(#fff,#111827)}
+*{box-sizing:border-box;min-width:0} body{margin:0;font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip}
+header{background:var(--teal);color:#fff;padding:18px 20px}
+.hd{display:flex;gap:14px;align-items:center;max-width:760px;margin:0 auto}.av{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid #fff;flex:none}
+header h1{margin:0;font-size:24px} header p{margin:4px 0 0;opacity:.92;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:16px 20px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.type{border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:var(--card);color:var(--ink);text-align:left;font:inherit}
+.type.on{border-color:var(--teal);background:var(--teal-l)} .type b{display:block;font-size:16px} .type span{display:block;font-size:13px;color:var(--mute)} .type .pr{font-size:20px;font-weight:800;color:var(--teal);margin-top:4px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.day{flex:none;min-width:70px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;background:var(--card);color:var(--ink);font:inherit}
+.day.on{border-color:var(--teal);background:var(--teal-l)} .day b{display:block;font-size:18px} .day small{color:var(--mute);font-size:13px}
+.day:disabled{opacity:.45;cursor:not-allowed}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.slot{border:2px solid var(--teal);border-radius:10px;padding:12px;text-align:center;cursor:pointer;background:var(--card);color:var(--ink);font:600 16px system-ui;min-height:44px}
+.slot small{display:block;font-weight:400;font-size:13px;margin-top:3px}
+.slot.sel{background:var(--teal);color:#fff}
+.slot.booked{border-color:#475569;background:#475569;color:#fff;cursor:not-allowed;opacity:1}
+.slot.booked small{font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.slot.past{border-color:var(--line);background:var(--gray-l);color:var(--mute);cursor:not-allowed}
+.slot.closed{border-color:#b91c1c;background:var(--red-l);color:var(--red);cursor:not-allowed}
+.slot.closed small{font-weight:700;text-transform:uppercase}
+.slot:disabled{opacity:1}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+label{display:block;font-size:14px;margin:10px 0 4px;color:var(--mute)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:16px system-ui;background:var(--card);color:var(--ink)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{display:block;width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:var(--teal);color:#fff;font:700 16px system-ui;cursor:pointer;text-align:center;text-decoration:none;min-height:46px}
+.btn:disabled{background:#9ca3af;cursor:not-allowed} .btn.gray{background:#9ca3af} .btn.red{background:#b91c1c}
+.fee{display:flex;justify-content:space-between;background:var(--gray-l);padding:10px;border-radius:8px;margin-top:12px;white-space:nowrap}
+.qr{width:220px;height:220px;margin:10px auto;background:#fff;padding:8px;border-radius:8px;border:1px solid var(--line);color:#111;display:grid;place-items:center} .qr svg{width:100%;height:100%;display:block}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-weight:600;font-size:16px}
+.chk input{width:22px;height:22px;flex:none}
+.token{text-align:center;border:2px dashed var(--teal);border-radius:14px;padding:20px}
+.token .num{font-size:clamp(28px,8vw,40px);font-weight:800;color:var(--teal);letter-spacing:1px}
+.token table{margin:12px auto;text-align:left;font-size:15px} .token td{padding:3px 10px}
+.hide{display:none!important}
+.aslot{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap}
+.pill{font-size:12px;padding:3px 9px;border-radius:10px;font-weight:600;white-space:nowrap}
+.p-open{background:var(--teal-l);color:var(--teal)} .p-booked{background:#e0e7ff;color:#3730a3} .p-closed{background:var(--red-l);color:var(--red)} .p-past{background:var(--gray-l);color:var(--mute)}
+.switch{position:relative;width:48px;height:28px;background:#d1d5db;border-radius:14px;cursor:pointer;border:0;flex:none}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--teal)} .switch.on::after{left:24px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpi{background:var(--gray-l);border-radius:10px;padding:10px;text-align:center;font-size:13px} .kpi b{display:block;font-size:22px}
+.note{font-size:13px;color:var(--mute)} .err{color:var(--red);font-size:14px;min-height:1em;margin:6px 0 0}
+.lnk{color:var(--red);background:none;border:0;cursor:pointer;font:600 13px system-ui;text-decoration:underline;min-height:32px}
+.who{font-size:13px;color:var(--mute);display:block}
+footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 20px 30px}
+@media(max-width:600px){.types,.row{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){.switch::after{transition:none}}
+.ticker{background:#134e4a;color:#ecfeff;overflow:hidden;white-space:nowrap;font-size:15px;padding:8px 0}
+.ticker span{display:inline-block;padding-left:100%;animation:tick 28s linear infinite}
+.ticker:hover span{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.ticker span{animation:none;padding-left:16px;white-space:normal}}
+.addr{background:var(--teal-l);border-radius:8px;padding:8px 10px;font-size:14px;margin:8px auto;max-width:420px}
+
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}
+table.h{width:100%;border-collapse:collapse;font-size:14px}table.h th,table.h td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.h th{font-size:13px;color:var(--mute);font-weight:600}td.r{text-align:right;white-space:nowrap}.nw{white-space:nowrap}
+.st{font-size:12px;padding:2px 8px;border-radius:10px;font-weight:700}.st-booked{background:#e0e7ff;color:#3730a3}.st-done{background:#dcfce7;color:#166534}.st-cancelled{background:var(--red-l);color:var(--red)}
+.pt{cursor:pointer;color:var(--teal);font-weight:600;background:none;border:0;padding:0;font:inherit;text-align:left}
+@media(max-width:700px){.filters{grid-template-columns:1fr 1fr}table.h thead{display:none}table.h tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}table.h td{border:0;padding:2px 0}td.r{text-align:left}}
+</style></head><body>
+<div style="background:#fef3c7;color:#92400e;font-size:13px;text-align:center;padding:6px">MOCKUP v1.3 – patient history in doctor admin. Sample data only.</div>
+<header><div class="hd"><div><h1>Doctor admin</h1><p>Bookings · <b>Patient history</b> · Settings</p></div></div></header>
+<main>
+<div class="card"><h2>Patient history</h2>
+<div class="filters">
+ <div><label for="q">Search name, mobile or token</label><input id="q" placeholder="e.g. Rahul or 98084"></div>
+ <div><label for="f">From</label><input id="f" type="date"></div>
+ <div><label for="t">To</label><input id="t" type="date"></div>
+ <div><label for="s">Status</label><select id="s"><option value="">All</option><option value="done">Visited</option><option value="booked">Upcoming</option><option value="cancelled">Cancelled</option></select></div>
+</div>
+<div class="kpis" style="margin-top:12px"><div class="kpi"><b id="kN">0</b>Bookings</div><div class="kpi"><b id="kU">0</b>Unique patients</div><div class="kpi"><b id="kX">0</b>Cancelled</div><div class="kpi"><b id="kR">₹0</b>Collected</div></div>
+<div class="row" style="margin-top:4px"><button class="btn" id="csv">Download Excel (CSV)</button><button class="btn gray" id="clr">Clear filters</button></div>
+</div>
+<div class="card" style="overflow-x:auto"><table class="h"><thead><tr><th>Date &amp; time</th><th>Patient</th><th>Type</th><th>Visit / complaint</th><th class="r">Paid</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+<p class="note">Tap a patient's name to see all their past visits.</p></div>
+<div class="card hide" id="pcard"><h2 id="pname"></h2><p class="note" id="pinfo"></p><div id="plist"></div><button class="btn gray" id="pclose">Close</button></div>
+</main><footer>Mockup v1.3 · every booking is kept permanently, including cancelled ones</footer>
+<script>{
+const $=id=>document.getElementById(id);
+const D=[["2026-11-28","18:30","C","NS-C1128-01","Rahul Chaudhary","9808440500",34,"New consultation","Anxiety",800,"434512345678","done"],
+["2026-12-02","20:15","P","NS-P1202-01","Sunita Gupta","9810011223",52,"Follow-up","BP review",500,"","done"],
+["2026-12-05","18:55","C","NS-C1205-02","Amit Verma","9899012345",41,"Report review","Thyroid report",800,"","done"],
+["2026-12-07","19:20","C","NS-C1207-03","Neha Singh","9911887766",29,"New consultation","Migraine",800,"","cancelled"],
+["2026-12-09","20:35","P","NS-P1209-02","Rahul Chaudhary","9808440500",34,"Follow-up","Sleep",500,"","done"],
+["2026-12-11","18:30","C","NS-C1211-01","Rahul Chaudhary","9808440500",34,"Follow-up","Anxiety",800,"","booked"],
+["2026-12-12","20:15","P","NS-P1212-01","Kavita Rao","9958123456",61,"New consultation","Diabetes",500,"","booked"]]
+.map(r=>({day:r[0],slot:r[1],ctype:r[2],token:r[3],name:r[4],mobile:r[5],age:r[6],visit:r[7],complaint:r[8],amount:r[9],utr:r[10],status:r[11]}));
+const tm=t=>{const[h,m]=t.split(":").map(Number);return`${(h+11)%12+1}:${String(m).padStart(2,"0")} ${h<12?"AM":"PM"}`};
+const dt=d=>{const[y,m,x]=d.split("-").map(Number);return new Date(y,m-1,x).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})};
+const lab={done:"Visited",booked:"Upcoming",cancelled:"Cancelled"};
+function list(){const q=$("q").value.trim().toLowerCase(),f=$("f").value,t=$("t").value,s=$("s").value;
+ return D.filter(r=>(!q||(r.name+r.mobile+r.token).toLowerCase().includes(q))&&(!f||r.day>=f)&&(!t||r.day<=t)&&(!s||r.status===s)).sort((a,b)=>(b.day+b.slot).localeCompare(a.day+a.slot))}
+function render(){const L=list();
+ $("rows").innerHTML=L.map(r=>`<tr><td class="nw">${dt(r.day)}<br><span class="note">${tm(r.slot)} · ${r.token}</span></td><td><button class="pt" data-m="${r.mobile}">${r.name}</button><br><span class="note">${r.mobile} · ${r.age} yrs</span></td><td>${r.ctype==="C"?"In-clinic":"Phone"}</td><td>${r.visit}<br><span class="note">${r.complaint}</span></td><td class="r">₹${r.amount}${r.utr?`<br><span class="note">UTR ${r.utr}</span>`:""}</td><td><span class="st st-${r.status}">${lab[r.status]}</span></td></tr>`).join("")||`<tr><td colspan="6" class="note">No records match.</td></tr>`;
+ $("kN").textContent=L.length;$("kU").textContent=new Set(L.map(r=>r.mobile)).size;$("kX").textContent=L.filter(r=>r.status==="cancelled").length;
+ $("kR").textContent="₹"+L.filter(r=>r.status!=="cancelled").reduce((a,r)=>a+r.amount,0).toLocaleString("en-IN")}
+["q","f","t","s"].forEach(i=>$(i).addEventListener("input",render));
+$("clr").onclick=()=>{["q","f","t","s"].forEach(i=>$(i).value="");render()};
+$("csv").onclick=()=>{const h=["Date","Time","Token","Patient","Mobile","Age","Type","Visit","Complaint","Amount","UTR","Status"];
+ const c=v=>`"${String(v??"").replace(/"/g,'""')}"`;const t=[h.join(",")].concat(list().map(r=>[r.day,tm(r.slot),r.token,r.name,r.mobile,r.age,r.ctype==="C"?"In-clinic":"Phone",r.visit,r.complaint,r.amount,r.utr,lab[r.status]].map(c).join(","))).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download="patient-history.csv";a.click()};
+document.addEventListener("click",e=>{const b=e.target.closest(".pt");if(!b)return;const P=D.filter(r=>r.mobile===b.dataset.m).sort((a,c)=>(c.day+c.slot).localeCompare(a.day+a.slot));
+ $("pname").textContent=P[0].name;$("pinfo").textContent=`${P[0].mobile} · ${P[0].age} yrs · ${P.length} bookings · ₹${P.filter(r=>r.status!=="cancelled").reduce((a,r)=>a+r.amount,0)} paid in total`;
+ $("plist").innerHTML=P.map(r=>`<div class="aslot"><div><b>${dt(r.day)}, ${tm(r.slot)}</b> <span class="st st-${r.status}">${lab[r.status]}</span><span class="who">${r.ctype==="C"?"In-clinic":"Phone"} · ${r.visit} · ${r.complaint} · ₹${r.amount}</span></div></div>`).join("");
+ $("pcard").classList.remove("hide");$("pcard").scrollIntoView({behavior:"smooth"})});
+$("pclose").onclick=()=>$("pcard").classList.add("hide");
+render();}
+</script></body></html>
