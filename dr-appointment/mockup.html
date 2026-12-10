@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dr Nirupama Sharma – Clinic Appointment (Mockup v0.1)</title>
+<style>
+  :root{--teal:#0f766e;--teal-l:#ccfbf1;--ink:#1f2937;--mute:#6b7280;--line:#e5e7eb;--red:#b91c1c;--red-l:#fee2e2;--gray-l:#f3f4f6;}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#f8fafc}
+  header{background:var(--teal);color:#fff;padding:18px 20px}
+  header h1{margin:0;font-size:22px} header p{margin:4px 0 0;opacity:.9;font-size:14px}
+  .ver{float:right;font-size:11px;background:rgba(255,255,255,.2);padding:3px 8px;border-radius:10px}
+  .tabs{display:flex;gap:6px;padding:12px 20px 0}
+  .tabs button{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px 8px 0 0;cursor:pointer;font-weight:600}
+  .tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  main{max-width:760px;margin:0 auto;padding:16px 20px 40px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  h2{font-size:16px;margin:0 0 10px}
+  .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .day{min-width:70px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;background:#fff}
+  .day.on{border-color:var(--teal);background:var(--teal-l)} .day b{display:block;font-size:18px} .day small{color:var(--mute)}
+  .day.off{opacity:.45;cursor:not-allowed}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .slot{border:2px solid var(--teal);border-radius:10px;padding:12px;text-align:center;cursor:pointer;background:#fff;font-weight:600}
+  .slot small{display:block;font-weight:400;font-size:12px;margin-top:3px}
+  .slot.sel{background:var(--teal);color:#fff}
+  .slot.booked{border-color:var(--line);background:var(--gray-l);color:var(--mute);cursor:not-allowed}
+  .slot.closed{border-color:#fecaca;background:var(--red-l);color:var(--red);cursor:not-allowed}
+  .legend{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:10px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  label{display:block;font-size:13px;margin:10px 0 4px;color:var(--mute)}
+  input,select,textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{display:block;width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:var(--teal);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+  .btn:disabled{background:#9ca3af;cursor:not-allowed}
+  .fee{display:flex;justify-content:space-between;background:var(--gray-l);padding:10px;border-radius:8px;margin-top:12px}
+  .token{text-align:center;border:2px dashed var(--teal);border-radius:14px;padding:20px}
+  .token .num{font-size:42px;font-weight:800;color:var(--teal);letter-spacing:2px}
+  .token table{margin:12px auto;text-align:left;font-size:14px} .token td{padding:3px 10px}
+  .hide{display:none}
+  .admin-slot{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .pill{font-size:12px;padding:3px 9px;border-radius:10px;font-weight:600}
+  .p-open{background:var(--teal-l);color:var(--teal)} .p-booked{background:#e0e7ff;color:#3730a3} .p-closed{background:var(--red-l);color:var(--red)}
+  .switch{position:relative;width:44px;height:24px;background:#d1d5db;border-radius:12px;cursor:pointer;border:0}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+  .switch.on{background:var(--teal)} .switch.on::after{left:23px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .kpi{background:var(--gray-l);border-radius:10px;padding:10px;text-align:center} .kpi b{display:block;font-size:22px}
+  .note{font-size:12px;color:var(--mute)}
+  .mock{background:#fef3c7;color:#92400e;font-size:12px;text-align:center;padding:6px}
+</style>
+</head>
+<body>
+<div class="mock">MOCKUP v0.1 – UI preview only. No real booking or payment happens.</div>
+<header>
+  <span class="ver">v0.1 mock</span>
+  <h1>Dr. Nirupama Sharma</h1>
+  <p>Senior Consultant · Evening Home Clinic · 6:30 PM – 8:00 PM · Prior booking only</p>
+</header>
+
+<div class="tabs">
+  <button id="tP" class="on" onclick="tab('P')">👤 Patient Booking</button>
+  <button id="tA" onclick="tab('A')">🩺 Doctor Admin</button>
+</div>
+
+<main>
+<!-- ================= PATIENT ================= -->
+<section id="P">
+  <div id="step1">
+    <div class="card">
+      <h2>1. Choose date</h2>
+      <div class="days" id="days"></div>
+    </div>
+    <div class="card">
+      <h2>2. Choose slot</h2>
+      <div class="slots" id="slots"></div>
+      <div class="legend">
+        <span><i style="border:2px solid var(--teal)"></i>Available</span>
+        <span><i style="background:var(--gray-l)"></i>Booked</span>
+        <span><i style="background:var(--red-l)"></i>Closed by doctor</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>3. Patient details</h2>
+      <div class="row">
+        <div><label>Patient name *</label><input id="nm" placeholder="Full name"></div>
+        <div><label>Mobile (WhatsApp) *</label><input id="mb" placeholder="10-digit mobile"></div>
+      </div>
+      <div class="row">
+        <div><label>Age</label><input placeholder="Years"></div>
+        <div><label>Visit type</label><select><option>New consultation</option><option>Follow-up</option><option>Report review</option></select></div>
+      </div>
+      <label>Brief complaint (optional)</label><textarea rows="2"></textarea>
+      <div class="fee"><span>Consultation fee</span><b>₹ 1,000</b></div>
+      <button class="btn" id="payBtn" disabled onclick="pay()">Select a slot to continue</button>
+      <p class="note">Pay via UPI / Card / Netbanking (Razorpay). Slot is held for 10 minutes during payment.</p>
+    </div>
+  </div>
+
+  <div id="step2" class="hide card">
+    <div class="token">
+      <div>✅ Payment successful – Appointment confirmed</div>
+      <div class="note" style="margin-top:8px">Your Token</div>
+      <div class="num" id="tkNum">NS-1012-02</div>
+      <table>
+        <tr><td>Patient</td><td><b id="tkName"></b></td></tr>
+        <tr><td>Date</td><td><b id="tkDate"></b></td></tr>
+        <tr><td>Time</td><td><b id="tkTime"></b></td></tr>
+        <tr><td>Paid</td><td><b>₹ 1,000 · Txn pay_XXXX</b></td></tr>
+      </table>
+      <p class="note">Token also sent on WhatsApp/SMS + email. Please arrive 10 min early.<br>Clinic address shared after confirmation.</p>
+      <button class="btn" style="max-width:240px;margin:10px auto 0" onclick="reset()">Book another</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ADMIN ================= -->
+<section id="A" class="hide">
+  <div class="card">
+    <h2>Doctor login</h2>
+    <p class="note">PIN / Google login protected (mock: already logged in)</p>
+  </div>
+  <div class="card">
+    <h2>Today's summary</h2>
+    <div class="kpis">
+      <div class="kpi"><b id="kB">0</b>Booked</div>
+      <div class="kpi"><b id="kO">0</b>Open</div>
+      <div class="kpi"><b id="kC">0</b>Closed</div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Open / Close slots</h2>
+    <div class="days" id="adays"></div>
+    <div style="margin:10px 0"><button class="btn" style="background:var(--red);margin:0" onclick="closeDay()">Close full day (leave / Fortis duty)</button></div>
+    <div id="aslots"></div>
+  </div>
+  <div class="card">
+    <h2>Settings</h2>
+    <div class="row">
+      <div><label>Slot length</label><select><option>20 min (4 slots)</option><option>30 min (3 slots)</option></select></div>
+      <div><label>Fee (₹)</label><input value="1000"></div>
+    </div>
+    <div class="row">
+      <div><label>Booking opens</label><select><option>7 days ahead</option><option>14 days ahead</option></select></div>
+      <div><label>Booking closes</label><select><option>2 hrs before slot</option><option>Same day 5 PM</option></select></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const TIMES=["6:30 PM","6:50 PM","7:10 PM","7:30 PM"];
+const D=[]; const today=new Date();
+for(let i=0;i<7;i++){const d=new Date(today);d.setDate(today.getDate()+i);
+  const key=d.toISOString().slice(0,10);
+  D.push({key,d,sun:d.getDay()===0,slots:TIMES.map((t,j)=>({t,st:(i===0&&j<2)?"booked":(i===2&&j===3)?"closed":"open",who:(i===0&&j<2)?["R. Mehta","A. Kapoor"][j]:""}))});}
+let cur=0,sel=null,acur=0;
+const fmt=d=>d.toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short"});
+function tab(x){["P","A"].forEach(k=>{document.getElementById(k).classList.toggle("hide",k!==x);document.getElementById("t"+k).classList.toggle("on",k===x)});render()}
+function dayHtml(i,active,fn){const o=D[i];return `<div class="day ${active?'on':''} ${o.sun?'off':''}" onclick="${o.sun?'':fn+'('+i+')'}"><small>${o.d.toLocaleDateString('en-IN',{weekday:'short'})}</small><b>${o.d.getDate()}</b><small>${o.sun?'Off':o.d.toLocaleDateString('en-IN',{month:'short'})}</small></div>`}
+function pickDay(i){cur=i;sel=null;render()} function aDay(i){acur=i;render()}
+function pickSlot(j){sel=j;render()}
+function render(){
+  document.getElementById("days").innerHTML=D.map((_,i)=>dayHtml(i,i===cur,"pickDay")).join("");
+  document.getElementById("slots").innerHTML=D[cur].slots.map((s,j)=>{
+    const lab=s.st==="open"?"Available":s.st==="booked"?"Booked":"Closed";
+    return `<div class="slot ${s.st!=='open'?s.st:''} ${sel===j?'sel':''}" onclick="${s.st==='open'?'pickSlot('+j+')':''}">${s.t}<small>${lab}</small></div>`}).join("");
+  const b=document.getElementById("payBtn");b.disabled=sel===null;b.textContent=sel===null?"Select a slot to continue":`Pay ₹1,000 & confirm ${D[cur].slots[sel].t}`;
+  document.getElementById("adays").innerHTML=D.map((_,i)=>dayHtml(i,i===acur,"aDay")).join("");
+  document.getElementById("aslots").innerHTML=D[acur].slots.map((s,j)=>`<div class="admin-slot"><div><b>${s.t}</b> <span class="pill p-${s.st}">${s.st.toUpperCase()}</span> <span class="note">${s.who}</span></div>${s.st==='booked'?'<span class="note">Locked</span>':`<button class="switch ${s.st==='open'?'on':''}" onclick="tog(${j})"></button>`}</div>`).join("");
+  const sl=D[0].slots;["booked","open","closed"].forEach((k,i)=>document.getElementById(["kB","kO","kC"][i]).textContent=sl.filter(s=>s.st===k).length);
+}
+function tog(j){const s=D[acur].slots[j];s.st=s.st==="open"?"closed":"open";render()}
+function closeDay(){D[acur].slots.forEach(s=>{if(s.st==="open")s.st="closed"});render()}
+function pay(){const nm=document.getElementById("nm").value||"Patient";
+  if(!confirm("Mock: opening Razorpay checkout for ₹1,000 …\nPress OK to simulate successful payment."))return;
+  const s=D[cur].slots[sel];s.st="booked";s.who=nm;
+  document.getElementById("tkName").textContent=nm;document.getElementById("tkDate").textContent=fmt(D[cur].d);document.getElementById("tkTime").textContent=s.t;
+  document.getElementById("tkNum").textContent="NS-"+D[cur].key.slice(5).replace("-","")+"-0"+(sel+1);
+  document.getElementById("step1").classList.add("hide");document.getElementById("step2").classList.remove("hide");render()}
+function reset(){sel=null;document.getElementById("step1").classList.remove("hide");document.getElementById("step2").classList.add("hide");render()}
+render();
+</script>
+</body>
+</html>
