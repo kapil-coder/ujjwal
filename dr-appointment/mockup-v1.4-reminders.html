@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup v1.4 – WhatsApp reminders</title>
+<style>
+body{margin:0;font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;background:#f1f5f9;color:#1f2937}
+.bar{background:#fef3c7;color:#92400e;font-size:13px;text-align:center;padding:6px}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:6px 0 2px}h2{font-size:16px;margin:18px 0 8px}.note{font-size:13px;color:#6b7280}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px}
+.hd{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#6b7280;margin-bottom:8px;flex-wrap:wrap}
+.tag{background:#ccfbf1;color:#0f766e;border-radius:10px;padding:1px 8px;font-weight:700}.tag.d{background:#e0e7ff;color:#3730a3}
+.wa{background:#e7fbe3;border-radius:10px;padding:10px 12px;font-size:14px;white-space:pre-line;border:1px solid #c9eec2}
+code{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:12.5px;word-break:break-all}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left;vertical-align:top}th{background:#f8fafc;font-size:13px;color:#6b7280}
+.adm{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px;max-width:520px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;margin:8px 0}
+input{padding:8px;border:1px solid #e5e7eb;border-radius:8px;font:15px system-ui;width:100%;box-sizing:border-box}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:13px;color:#6b7280}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style></head><body>
+<div class="bar">MOCKUP v1.4 – WhatsApp reminders. Sample patient. Message text is a preview; real wording comes from the approved AiSensy templates.</div>
+<main>
+<h1>WhatsApp reminders – what goes out, when, to whom</h1>
+<p class="note">Sample: Rahul Mehta · Phone consult NS-P1211-02 at 8:35 PM · In-clinic NS-C1211-03 at 7:20 PM, Fri 11 Dec 2026 (IST)</p>
+
+<h2>Phone consultation</h2>
+<div class="grid">
+<div class="card"><div class="hd"><span class="tag">PATIENT</span><span>2 hrs before (6:35 PM)</span></div>
+<div class="wa">Hello Rahul Mehta, this is a reminder for your phone consultation with Dr. Nirupama Sharma.
+Token: NS-P1211-02
+Time: Fri, 11 Dec 2026, 8:35 PM
+Fee received: Rs. 500</div>
+<p class="note"><code>reminder_phone_patient_v2</code> · [name, token, date-time, fee]</p></div>
+<div class="card"><div class="hd"><span class="tag d">DOCTOR</span><span>15 min before (8:20 PM)</span></div>
+<div class="wa">Call patient – NS-P1211-02
+Rahul Mehta · 9876543210
+Fri, 11 Dec 2026, 8:35 PM · Follow-up</div>
+<p class="note"><code>reminder_call_doctor_v2</code> · [token, name, mobile, date-time, visit type]</p></div>
+</div>
+
+<h2>In-clinic visit</h2>
+<div class="grid">
+<div class="card"><div class="hd"><span class="tag">PATIENT</span><span>2 hrs before (5:20 PM)</span></div>
+<div class="wa">Hello Rahul Mehta, reminder for your clinic visit with Dr. Nirupama Sharma.
+Token: NS-C1211-03
+Time: Fri, 11 Dec 2026, 7:20 PM
+Address: R-8/21, Raj Nagar, Ghaziabad - 201002 (fixed in template)</div>
+<p class="note"><code>reminder_clinic_patient_v2</code> · [name, token, date-time]</p></div>
+<div class="card"><div class="hd"><span class="tag d">DOCTOR</span><span>15 min before (7:05 PM)</span></div>
+<div class="wa">Walk-in patient – NS-C1211-03
+Rahul Mehta · 9876543210
+Fri, 11 Dec 2026, 7:20 PM · New consultation</div>
+<p class="note"><code>reminder_walkin_doctor_v3</code> · [token, name, mobile, date-time, visit type]</p></div>
+</div>
+
+<h2>Rules</h2>
+<table>
+<tr><th>Rule</th><th>How</th></tr>
+<tr><td>Only confirmed bookings</td><td>Cancelled / unpaid holds never get reminders</td></tr>
+<tr><td>Send once only</td><td>Row is "claimed" in the database before sending – two runs can never double-send</td></tr>
+<tr><td>Late booking</td><td>Booked after the 2-hr mark → patient reminder skipped (they just got the confirmation). Doctor still gets 15-min reminder</td></tr>
+<tr><td>Failure</td><td>Retried every 5 min, max 3 tries, error saved on the booking</td></tr>
+<tr><td>Blank values</td><td>Replaced by "-" so AiSensy never rejects</td></tr>
+<tr><td>Runs</td><td>Every 5 min (Supabase scheduler – same place as confirmations)</td></tr>
+</table>
+
+<h2>Admin › Settings (new)</h2>
+<div class="adm">
+<label class="chk"><input type="checkbox" style="width:auto"> WhatsApp reminders on (all patients)</label>
+<label>Test mode – send reminders ONLY for bookings from this mobile (doctor copy also goes to this number)</label>
+<input value="9810317138">
+<div class="row" style="margin-top:8px"><div><label>Patient reminder (min before)</label><input value="120"></div><div><label>Doctor reminder (min before)</label><input value="15"></div></div>
+</div>
+</main></body></html>
