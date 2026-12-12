@@ -41,6 +41,9 @@
         <button class="btn red" id="closeDay" style="margin:0">Close full day</button>
         <button class="btn gray" id="openDay" style="margin:0">Reopen full day</button>
       </div>
+      <div class="row" style="margin:0 0 12px">
+        <button class="btn gray" id="relDay" style="margin:0">Release all auto-held slots of this day</button>
+      </div>
       <p class="err" id="ae"></p>
       <div id="alist"></div>
     </div>
@@ -91,6 +94,14 @@
         <div><label for="rp">Patient reminder (minutes before)</label><input id="rp" inputmode="numeric"></div>
         <div><label for="rd">Doctor reminder (minutes before)</label><input id="rd" inputmode="numeric"></div>
       </div>
+      <h2 style="margin-top:18px">Auto-hold slots</h2>
+      <label class="chk"><input type="checkbox" id="ahOn"> Keep back a share of slots every day (picked at random)</label>
+      <div class="row">
+        <div><label for="ahP">Percent of slots to hold</label><input id="ahP" inputmode="numeric"></div>
+        <div><label for="ahR">Open held slots (hours before slot, 0 = never)</label><input id="ahR" inputmode="numeric"></div>
+      </div>
+      <label for="ahL">Patients see held slots as</label><select id="ahL"><option value="booked">Booked</option><option value="closed">Not available</option></select>
+      <p class="note">New percent applies to dates not picked yet. Bookings close a set number of hours before a slot (see above), so keep release hours above that.</p>
       <label class="chk" style="margin-top:12px"><input type="checkbox" id="ron"> WhatsApp reminders on</label>
       <p class="note">Keep off until all 4 reminder templates are approved in AiSensy.</p>
       <p class="note">Changing times only affects new bookings. Existing bookings stay as booked.</p>
@@ -108,7 +119,7 @@
 const $ = id => document.getElementById(id);
 const sb = supabase.createClient(CFG.url, CFG.key);
 $("ver").textContent = CFG.version;
-let S = null, AV = [], BK = [], CL = [], days = [], cur = 0, session = null;
+let AH = [], S = null, AV = [], BK = [], CL = [], days = [], cur = 0, session = null;
 
 async function start() {
   const { data } = await sb.auth.getSession(); session = data.session;
@@ -139,6 +150,7 @@ async function load() {
     sb.from("bookings").select("*").in("status", ["booked", "held"]).gte("day", days[0]).order("day"),
     sb.from("closures").select("*").gte("day", days[0])]);
   BK = bk.data || []; CL = cl.data || [];
+  const ah = await sb.from("autoholds").select("*").gte("day", days[0]); AH = ah.data || [];
   render();
 }
 
@@ -152,13 +164,14 @@ function render() {
     return `<h2 style="margin-top:14px">${T.names[k]} · ₹${fee}</h2>` + AV.filter(a => a.day === d && a.ctype === k).map(a => {
       const b = BK.find(x => x.day === d && x.ctype === k && x.slot === a.slot && (x.status === "booked" || x.status === "held"));
       const closedHere = CL.some(c => c.day === d && c.ctype === k && c.slot === a.slot), closedDay = CL.some(c => c.day === d && c.ctype === k && c.slot === "*");
-      const st = b ? (b.status === "booked" ? "booked" : "held") : a.status;
+      const held = !b && a.status !== "open" && a.status !== "past" && !closedHere && !closedDay && !sunday && AH.some(h => h.day === d && h.ctype === k && h.slot === a.slot);
+      const st = b ? (b.status === "booked" ? "booked" : "held") : held ? "auto-hold" : a.status;
       const info = b ? `<span class="who">${T.esc(b.patient_name)} · ${T.esc(b.mobile)} · ₹${b.amount ?? "-"}${b.utr ? " · UTR " + T.esc(b.utr) : ""} · ${T.esc(b.token)}${b.age ? " · " + b.age + " yrs" : ""}${b.visit_type ? " · " + T.esc(b.visit_type) : ""}${b.complaint ? "<br>" + T.esc(b.complaint) : ""}</span>` : "";
-      const ctl = b ? (b.status === "booked" ? `<button class="lnk" data-f="cancel" data-id="${b.id}">Cancel booking</button>` : `<span class="note">Paying now…</span>`)
+      const ctl = held ? `<button class="btn" style="margin:0;width:auto;min-height:36px;padding:6px 12px" data-f="rel" data-k="${k}" data-s="${a.slot}">Release</button>` : b ? (b.status === "booked" ? `<button class="lnk" data-f="cancel" data-id="${b.id}">Cancel booking</button>` : `<span class="note">Paying now…</span>`)
         : (sunday || closedDay) ? `<span class="note">Day closed</span>`
         : a.status === "past" ? `<span class="note">Over</span>`
         : `<button class="switch ${closedHere ? "" : "on"}" aria-label="Open or close ${T.time(a.slot)}" data-f="tog" data-k="${k}" data-s="${a.slot}" data-c="${closedHere ? 1 : 0}"></button>`;
-      return `<div class="aslot"><div><b>${T.time(a.slot)}</b> <span class="pill p-${st === "held" ? "booked" : st}">${st.toUpperCase()}</span>${info}</div>${ctl}</div>`;
+      return `<div class="aslot"><div><b>${T.time(a.slot)}</b> <span class="pill p-${st === "held" ? "booked" : st === "auto-hold" ? "ah" : st}">${st.toUpperCase()}</span>${info}</div>${ctl}</div>`;
     }).join("");
   }).join("");
   const dayB = BK.filter(b => b.day === d && b.status === "booked"), dayA = AV.filter(a => a.day === d);
@@ -177,6 +190,11 @@ document.addEventListener("click", async e => {
     if (r.error) $("ae").textContent = r.error.message;
     await load(); return;
   }
+  if (f === "rel") {
+    const r = await sb.from("autoholds").delete().match({ day: d, ctype: b.dataset.k, slot: b.dataset.s });
+    if (r.error) $("ae").textContent = r.error.message;
+    await load(); return;
+  }
   if (f === "cancel") {
     const bk = BK.find(x => x.id === b.dataset.id);
     if (!confirm(`Cancel ${bk.patient_name}'s booking at ${T.time(bk.slot)}? The patient gets a WhatsApp message.`)) return;
@@ -192,6 +210,10 @@ $("closeDay").onclick = async () => {
   const r = await sb.from("closures").upsert([{ day: d, ctype: "C", slot: "*" }, { day: d, ctype: "P", slot: "*" }]);
   if (r.error) $("ae").textContent = r.error.message; await load();
 };
+$("relDay").onclick = async () => {
+  const r = await sb.from("autoholds").delete().eq("day", days[cur]);
+  if (r.error) $("ae").textContent = r.error.message; await load();
+};
 $("openDay").onclick = async () => {
   const r = await sb.from("closures").delete().eq("day", days[cur]);
   if (r.error) $("ae").textContent = r.error.message; await load();
@@ -201,17 +223,18 @@ function fillSettings() {
   $("fC").value = S.clinic_fee; $("fP").value = S.phone_fee; $("mC").value = S.clinic_minutes; $("mP").value = S.phone_minutes;
   $("tC").value = S.clinic_times.join(", "); $("tP").value = S.phone_times.join(", ");
   $("da").value = S.days_ahead; $("co").value = S.cutoff_hours; $("ui").value = S.upi_id; $("un").value = S.upi_name; $("dw").value = S.doctor_whatsapp;
-  $("ron").checked = !!S.reminders_enabled; $("ad").value = S.clinic_address || ""; $("fa").value = (S.facilities || "").split("|").map(x => x.trim()).filter(Boolean).join("\n"); $("rp").value = S.patient_remind_min; $("rd").value = S.doctor_remind_min;
+  $("ron").checked = !!S.reminders_enabled; $("ahOn").checked = !!S.autohold_enabled; $("ahP").value = S.autohold_pct; $("ahR").value = S.autohold_release_hours; $("ahL").value = S.autohold_label; $("ad").value = S.clinic_address || ""; $("fa").value = (S.facilities || "").split("|").map(x => x.trim()).filter(Boolean).join("\n"); $("rp").value = S.patient_remind_min; $("rd").value = S.doctor_remind_min;
 }
 $("save").onclick = async () => {
   const times = v => v.split(",").map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\d{1,2}):(\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? m[1].padStart(2, "0") + ":" + m[2] : null });
   const tC = times($("tC").value), tP = times($("tP").value), n = id => parseInt($(id).value, 10);
   if (!tC.length || tC.includes(null) || !tP.length || tP.includes(null)) { $("se").textContent = "Times must look like 18:30, 18:55"; return }
-  const vals = { clinic_fee: n("fC"), phone_fee: n("fP"), clinic_minutes: n("mC"), phone_minutes: n("mP"), days_ahead: n("da"), cutoff_hours: n("co"), patient_remind_min: n("rp"), doctor_remind_min: n("rd") };
+  const vals = { clinic_fee: n("fC"), phone_fee: n("fP"), clinic_minutes: n("mC"), phone_minutes: n("mP"), days_ahead: n("da"), cutoff_hours: n("co"), patient_remind_min: n("rp"), doctor_remind_min: n("rd"), autohold_pct: n("ahP"), autohold_release_hours: n("ahR") };
+  if (vals.autohold_pct > 100) { $("se").textContent = "Percent must be 0 to 100."; return }
   if (Object.values(vals).some(v => !Number.isFinite(v) || v < 0)) { $("se").textContent = "Please fill all numbers."; return }
   if (!/^\S+@\S+$/.test($("ui").value.trim())) { $("se").textContent = "UPI ID looks wrong."; return }
   const r = await sb.from("settings").update({ ...vals, clinic_times: tC.sort(), phone_times: tP.sort(), upi_id: $("ui").value.trim(), upi_name: $("un").value.trim(),
-    doctor_whatsapp: $("dw").value.replace(/\D/g, ""), clinic_address: $("ad").value.trim(), reminders_enabled: $("ron").checked,
+    doctor_whatsapp: $("dw").value.replace(/\D/g, ""), clinic_address: $("ad").value.trim(), reminders_enabled: $("ron").checked, autohold_enabled: $("ahOn").checked, autohold_label: $("ahL").value,
     facilities: $("fa").value.split("\n").map(x => x.trim().replace(/\|/g, "/")).filter(Boolean).join(" | "), updated_at: new Date().toISOString() }).eq("id", 1);
   $("se").style.color = r.error ? "" : "var(--teal)"; $("se").textContent = r.error ? r.error.message : "Saved.";
   await load(); fillSettings();
