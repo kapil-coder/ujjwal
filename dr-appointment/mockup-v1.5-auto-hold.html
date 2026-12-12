@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup v1.5 – Auto-hold 50% slots</title>
+<style>
+body{margin:0;font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif;background:#f1f5f9;color:#1f2937}
+.bar{background:#fef3c7;color:#92400e;font-size:13px;text-align:center;padding:6px}
+main{max-width:860px;margin:0 auto;padding:16px}h1{font-size:20px;margin:6px 0}h2{font-size:16px;margin:16px 0 8px}
+.note{font-size:13px;color:#6b7280}.card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px;margin-bottom:12px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.slot{border:2px solid #0f766e;border-radius:10px;padding:10px;text-align:center;font-weight:600;background:#fff}
+.slot small{display:block;font-weight:400;font-size:12px}
+.slot.b{background:#475569;border-color:#475569;color:#fff}.slot.b small{font-weight:700;text-transform:uppercase}
+.aslot{display:flex;justify-content:space-between;align-items:center;border:1px solid #e5e7eb;border-radius:10px;padding:9px 12px;margin-bottom:7px;gap:8px;flex-wrap:wrap}
+.pill{font-size:12px;padding:3px 9px;border-radius:10px;font-weight:700}.o{background:#ccfbf1;color:#0f766e}.bk{background:#e0e7ff;color:#3730a3}.ah{background:#fef3c7;color:#92400e}
+.btn{border:0;border-radius:8px;padding:6px 10px;font:600 13px system-ui;cursor:pointer;background:#0f766e;color:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:13px;color:#6b7280;display:block;margin:8px 0 4px}
+input,select{padding:8px;border:1px solid #e5e7eb;border-radius:8px;font:15px system-ui;width:100%;box-sizing:border-box}
+@media(max-width:600px){.row{grid-template-columns:1fr}}
+</style></head><body>
+<div class="bar">MOCKUP v1.5 – Auto-hold: half the slots kept back every day, picked at random. Sample day: Mon 14 Dec 2026.</div>
+<main>
+<h1>Auto-hold 50% of slots</h1>
+
+<div class="card"><h2 style="margin-top:0">1 · What the patient sees (booking page)</h2>
+<p class="note">In-clinic visit</p>
+<div class="slots">
+<div class="slot">6:30 PM<small>Available</small></div><div class="slot b">6:55 PM<small>Booked</small></div>
+<div class="slot b">7:20 PM<small>Booked</small></div><div class="slot">7:45 PM<small>Available</small></div></div>
+<p class="note" style="margin-top:12px">Phone consultation</p>
+<div class="slots">
+<div class="slot b">5:50 PM<small>Booked</small></div><div class="slot">6:15 PM<small>Available</small></div>
+<div class="slot">8:15 PM<small>Available</small></div><div class="slot b">8:35 PM<small>Booked</small></div><div class="slot">8:55 PM<small>Available</small></div></div>
+<p class="note">Held slots look exactly like real bookings. Patient cannot tell the difference.</p></div>
+
+<div class="card"><h2 style="margin-top:0">2 · What Dr. Nirupama sees (admin)</h2>
+<div class="aslot"><div><b>6:30 PM</b> <span class="pill o">OPEN</span></div><span class="note">toggle</span></div>
+<div class="aslot"><div><b>6:55 PM</b> <span class="pill ah">AUTO-HOLD</span></div><button class="btn">Release</button></div>
+<div class="aslot"><div><b>7:20 PM</b> <span class="pill ah">AUTO-HOLD</span></div><button class="btn">Release</button></div>
+<div class="aslot"><div><b>7:45 PM</b> <span class="pill bk">BOOKED</span> <span class="note">Rahul Chaudhary · 9808440500 · NS-C1214-04</span></div></div>
+<p class="note">Release = slot opens for patients at once. She can also release all for the day.</p></div>
+
+<div class="card"><h2 style="margin-top:0">3 · Settings (admin)</h2>
+<div class="row"><div><label>Auto-hold</label><select><option>On</option><option>Off</option></select></div>
+<div><label>Percent of slots to hold</label><input value="50"></div></div>
+<div class="row"><div><label>Release held slots automatically</label><select><option>Never</option><option>2 hrs before slot</option><option>Morning of the day (9 AM)</option></select></div>
+<div><label>Apply to</label><select><option>Both clinic and phone</option><option>Clinic only</option><option>Phone only</option></select></div></div></div>
+
+<div class="card"><h2 style="margin-top:0">4 · Rules</h2>
+<ul class="note" style="margin:0;padding-left:18px">
+<li>Picked once per day, when the day opens for booking – same on every refresh, no jumping around</li>
+<li>Only from free slots – never touches a real booking</li>
+<li>Count per type: clinic 4 → 2 held · phone 5 → 2 held (rounded down)</li>
+<li>Different random slots every day</li>
+<li>Days already open (today + next 6) get picked on first run</li></ul></div>
+</main></body></html>
